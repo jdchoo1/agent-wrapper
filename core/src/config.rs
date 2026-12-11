@@ -4,17 +4,15 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 pub const DEFAULT_ENDPOINT: &str = "http://localhost:11434";
-pub const DEFAULT_MODEL: &str = "qwen3.5:9b";
-pub const DEFAULT_TEMPLATE_ID: &str = "default";
-pub const DEFAULT_VARIANT_COUNT: usize = 3;
+pub const DEFAULT_MODEL: &str = "qwen3:8b";
+pub const DEFAULT_HOTKEY: &str = "CmdOrCtrl+Shift+Space";
+pub const DEFAULT_CANDIDATE_COUNT: usize = 3;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Config {
     pub ollama: OllamaConfig,
     pub general: GeneralConfig,
-    pub templates: TemplatesConfig,
-    pub harness: HarnessConfig,
     pub hotkey: HotkeyConfig,
 }
 
@@ -23,8 +21,6 @@ pub struct Config {
 pub struct OllamaConfig {
     pub endpoint: String,
     pub model: String,
-    /// Optional separate model used for evaluation. Falls back to `model`.
-    pub judge_model: Option<String>,
     pub timeout_secs: u64,
     pub temperature: f32,
 }
@@ -34,9 +30,47 @@ impl Default for OllamaConfig {
         Self {
             endpoint: DEFAULT_ENDPOINT.to_string(),
             model: DEFAULT_MODEL.to_string(),
-            judge_model: None,
             timeout_secs: 120,
             temperature: 0.7,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EnhanceMode {
+    /// System development / coding prompts.
+    #[default]
+    Dev,
+    /// E-commerce image-generation prompts.
+    Image,
+    /// General structured prompts.
+    General,
+}
+
+impl EnhanceMode {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Dev => "dev",
+            Self::Image => "image",
+            Self::General => "general",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Dev => "开发",
+            Self::Image => "出图",
+            Self::General => "通用",
+        }
+    }
+
+    pub fn from_key(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "dev" => Some(Self::Dev),
+            "image" => Some(Self::Image),
+            "general" => Some(Self::General),
+            _ => None,
         }
     }
 }
@@ -44,64 +78,33 @@ impl Default for OllamaConfig {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct GeneralConfig {
-    pub default_variant_count: usize,
-    pub context_max_tokens: usize,
-    pub history_limit: usize,
-    pub auto_save_history: bool,
+    pub candidate_count: usize,
+    pub mode: EnhanceMode,
+    pub auto_start: bool,
 }
 
 impl Default for GeneralConfig {
     fn default() -> Self {
         Self {
-            default_variant_count: DEFAULT_VARIANT_COUNT,
-            context_max_tokens: 4096,
-            history_limit: 500,
-            auto_save_history: true,
+            candidate_count: DEFAULT_CANDIDATE_COUNT,
+            mode: EnhanceMode::Dev,
+            auto_start: true,
         }
     }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct TemplatesConfig {
-    pub active_template: String,
-}
-
-impl Default for TemplatesConfig {
-    fn default() -> Self {
-        Self {
-            active_template: DEFAULT_TEMPLATE_ID.to_string(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
-#[serde(default)]
-pub struct HarnessConfig {
-    pub claude_code_session_path: Option<String>,
-    pub codex_session_path: Option<String>,
-    pub deepseek_session_path: Option<String>,
-    pub hermes_session_path: Option<String>,
-    pub pi_session_path: Option<String>,
-    pub cursor_session_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct HotkeyConfig {
     pub enabled: bool,
-    /// Human-readable accelerator, e.g. `CmdOrCtrl+Shift+P`.
     pub enhance: String,
-    /// When true the GUI fallback copies the selected text back to the clipboard.
-    pub clipboard_paste: bool,
 }
 
 impl Default for HotkeyConfig {
     fn default() -> Self {
         Self {
-            enabled: false,
-            enhance: "CmdOrCtrl+Shift+P".to_string(),
-            clipboard_paste: true,
+            enabled: true,
+            enhance: DEFAULT_HOTKEY.to_string(),
         }
     }
 }
@@ -151,31 +154,8 @@ impl Config {
 
     pub fn ensure_dirs(&self) -> Result<()> {
         let root = Self::data_dir()?;
-        std::fs::create_dir_all(root.join("templates"))
-            .map_err(|e| PromptFilterError::io(root.join("templates"), e))?;
-        std::fs::create_dir_all(root.join("library"))
-            .map_err(|e| PromptFilterError::io(root.join("library"), e))?;
+        std::fs::create_dir_all(&root).map_err(|error| PromptFilterError::io(&root, error))?;
         Ok(())
-    }
-
-    pub fn templates_dir(&self) -> Result<PathBuf> {
-        Ok(Self::data_dir()?.join("templates"))
-    }
-
-    pub fn library_dir(&self) -> Result<PathBuf> {
-        Ok(Self::data_dir()?.join("library"))
-    }
-
-    pub fn history_path(&self) -> Result<PathBuf> {
-        Ok(Self::data_dir()?.join("history.jsonl"))
-    }
-
-    pub fn resolved_judge_model(&self) -> &str {
-        self.ollama
-            .judge_model
-            .as_deref()
-            .filter(|value| !value.trim().is_empty())
-            .unwrap_or(&self.ollama.model)
     }
 
     pub fn apply_env_overrides(&mut self) {
@@ -191,17 +171,12 @@ impl Config {
         }
         if let Ok(value) = std::env::var("PROMPT_FILTER_VARIANT_COUNT") {
             if let Ok(count) = value.parse::<usize>() {
-                self.general.default_variant_count = count;
+                self.general.candidate_count = count;
             }
         }
-        if let Ok(value) = std::env::var("PROMPT_FILTER_TEMPLATE") {
-            if !value.trim().is_empty() {
-                self.templates.active_template = value;
-            }
-        }
-        if let Ok(value) = std::env::var("PROMPT_FILTER_TIMEOUT_SECS") {
-            if let Ok(seconds) = value.parse::<u64>() {
-                self.ollama.timeout_secs = seconds;
+        if let Ok(value) = std::env::var("PROMPT_FILTER_MODE") {
+            if let Some(mode) = EnhanceMode::from_key(&value) {
+                self.general.mode = mode;
             }
         }
     }
@@ -223,19 +198,14 @@ impl Config {
                 "ollama.model must not be empty".into(),
             ));
         }
-        if self.general.default_variant_count == 0 || self.general.default_variant_count > 5 {
+        if self.general.candidate_count == 0 || self.general.candidate_count > 9 {
             return Err(PromptFilterError::Config(
-                "general.default_variant_count must be between 1 and 5".into(),
+                "general.candidate_count must be between 1 and 9".into(),
             ));
         }
-        if self.general.context_max_tokens == 0 {
+        if self.hotkey.enhance.trim().is_empty() {
             return Err(PromptFilterError::Config(
-                "general.context_max_tokens must be greater than 0".into(),
-            ));
-        }
-        if self.templates.active_template.trim().is_empty() {
-            return Err(PromptFilterError::Config(
-                "templates.active_template must not be empty".into(),
+                "hotkey.enhance must not be empty".into(),
             ));
         }
         if self.ollama.timeout_secs == 0 {
@@ -250,15 +220,14 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::util::new_id;
-
-    fn temp_root() -> PathBuf {
-        std::env::temp_dir().join(format!("prompt-filter-config-{}", new_id("test")))
-    }
 
     #[test]
-    fn default_config_is_valid() {
-        Config::default().validate().unwrap();
+    fn defaults_are_valid() {
+        let config = Config::default();
+        config.validate().unwrap();
+        assert_eq!(config.general.candidate_count, 3);
+        assert_eq!(config.general.mode, EnhanceMode::Dev);
+        assert!(config.hotkey.enabled);
     }
 
     #[test]
@@ -270,21 +239,31 @@ mod tests {
     }
 
     #[test]
-    fn rejects_bad_endpoint() {
-        let mut config = Config::default();
-        config.ollama.endpoint = "localhost:11434".into();
-        assert!(config.validate().is_err());
+    fn parses_mode_keys() {
+        assert_eq!(EnhanceMode::from_key("dev"), Some(EnhanceMode::Dev));
+        assert_eq!(EnhanceMode::from_key(" IMAGE "), Some(EnhanceMode::Image));
+        assert_eq!(EnhanceMode::from_key("general"), Some(EnhanceMode::General));
+        assert_eq!(EnhanceMode::from_key("unknown"), None);
     }
 
     #[test]
-    fn saves_and_loads_custom_path() {
-        let root = temp_root();
-        let path = root.join("config.toml");
-        let mut config = Config::default();
-        config.ollama.model = "test-model".into();
-        config.save(Some(&path)).unwrap();
-        let loaded = Config::load(Some(&path)).unwrap();
-        assert_eq!(loaded.ollama.model, "test-model");
-        std::fs::remove_dir_all(root).ok();
+    fn legacy_fields_are_ignored() {
+        let config: Config = toml::from_str(
+            r#"
+[ollama]
+endpoint = "http://localhost:11434"
+model = "qwen3:8b"
+[general]
+candidate_count = 3
+[hotkey]
+enabled = true
+enhance = "CmdOrCtrl+Shift+Space"
+[integrations]
+shell = true
+"#,
+        )
+        .unwrap();
+        config.validate().unwrap();
+        assert_eq!(config.general.mode, EnhanceMode::Dev);
     }
 }

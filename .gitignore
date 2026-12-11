@@ -9,4 +9,6 @@ dist
 .env
 .env.local
 .prompt-filter
-tauri_app/src-tauri/gen
+app/src-tauri/gen
+*build-release.sh
+thirdParty/

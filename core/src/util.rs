@@ -1,21 +1,8 @@
 use crate::error::{PromptFilterError, Result};
-use chrono::Utc;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
-
-pub fn now_millis() -> i64 {
-    Utc::now().timestamp_millis()
-}
-
-pub fn now_rfc3339() -> String {
-    Utc::now().to_rfc3339()
-}
-
-pub fn new_id(prefix: &str) -> String {
-    format!("{prefix}-{}", Uuid::new_v4())
-}
 
 pub fn home_dir() -> Result<PathBuf> {
     dirs::home_dir()
@@ -76,71 +63,6 @@ pub fn truncate_chars(value: &str, max_chars: usize) -> String {
     out
 }
 
-/// Rough token estimate that is deliberately conservative for mixed CJK/Latin text.
-pub fn estimate_tokens(value: &str) -> usize {
-    let chars = value.chars().count();
-    chars.div_ceil(3).max(1)
-}
-
-pub fn truncate_to_tokens(value: &str, max_tokens: usize) -> String {
-    truncate_chars(value, max_tokens.saturating_mul(3))
-}
-
-pub fn slugify(value: &str) -> String {
-    let mut out = String::new();
-    let mut last_dash = false;
-    for ch in value.chars() {
-        if ch.is_ascii_alphanumeric() {
-            out.push(ch.to_ascii_lowercase());
-            last_dash = false;
-        } else if (ch.is_whitespace() || ch == '-' || ch == '_') && !last_dash && !out.is_empty() {
-            out.push('-');
-            last_dash = true;
-        }
-    }
-    while out.ends_with('-') {
-        out.pop();
-    }
-    if out.is_empty() {
-        "item".to_string()
-    } else {
-        out.chars().take(60).collect()
-    }
-}
-
-pub fn parse_boolish(value: &str, default: bool) -> bool {
-    match value.trim().to_ascii_lowercase().as_str() {
-        "" => default,
-        "1" | "true" | "yes" | "y" | "on" => true,
-        "0" | "false" | "no" | "n" | "off" => false,
-        _ => default,
-    }
-}
-
-/// Resolve `@file` / `-` command line text arguments.
-pub fn read_text_argument(value: &str) -> Result<String> {
-    if value == "-" {
-        let mut buffer = String::new();
-        std::io::Read::read_to_string(&mut std::io::stdin(), &mut buffer)
-            .map_err(|e| PromptFilterError::io(PathBuf::from("<stdin>"), e))?;
-        return Ok(buffer);
-    }
-    if let Some(path) = value.strip_prefix('@') {
-        let path = PathBuf::from(path);
-        return fs::read_to_string(&path).map_err(|e| PromptFilterError::io(&path, e));
-    }
-    Ok(value.to_string())
-}
-
-pub fn split_csv(value: &str) -> Vec<String> {
-    value
-        .split(',')
-        .map(str::trim)
-        .filter(|item| !item.is_empty())
-        .map(ToOwned::to_owned)
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -150,18 +72,5 @@ mod tests {
         let out = truncate_chars("abcdef", 3);
         assert!(out.starts_with("abc"));
         assert!(out.contains("truncated"));
-    }
-
-    #[test]
-    fn slugifies_titles() {
-        assert_eq!(slugify("  My Fancy Prompt!  "), "my-fancy-prompt");
-        assert_eq!(slugify("中文 title"), "title");
-    }
-
-    #[test]
-    fn parses_boolish_values() {
-        assert!(parse_boolish("yes", false));
-        assert!(!parse_boolish("off", true));
-        assert!(parse_boolish("", true));
     }
 }

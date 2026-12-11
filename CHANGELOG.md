@@ -1,32 +1,32 @@
 # Changelog
 
-## 0.1.0
+## 0.2.0
 
-Initial prompt-filter implementation.
+Rebuilt as a minimal pre-send prompt enhancer.
 
 ### Added
 
-- Rust core with Ollama `/api/chat` and OpenAI-compatible `/v1/chat/completions`
-  support, model discovery, context summarization, templates, candidate parsing,
-  history, saved prompt library and LLM-as-judge evaluation.
-- Terminal wrapper for Claude Code, Codex, DeepSeek CLI, Pi / Oh My Pi and Hermes:
-  stdin interception, best-effort JSONL session reading, context summarization,
-  candidate selector (`1..N`, `r`, `c`, `e`, `s`) and forwarding.
-- `prompt-filter` CLI:
-  `enhance`, `run`, `template`, `ollama`, `test`, `evaluate`, `save`, `library`,
-  `history`, `config`.
-- MCP stdio server with `prompt_filter_optimize`, `prompt_filter_test`,
-  `prompt_filter_evaluate`, `prompt_filter_save`, `prompt_filter_library`,
-  `prompt_filter_templates` and `prompt_filter_history`.
-- Tauri + TypeScript GUI for configuration, template editing, candidate preview,
-  history and saved prompts.
-- Built-in default / rigorous / concise / delivery templates, user template
-  overrides, history and library persistence under `~/.prompt-filter`.
-- Unit tests, mock-Ollama end-to-end checks, CI workflow and smoke-test script.
+- Global hotkey + clipboard flow: copy a draft, press the hotkey, get N local
+  candidates, pick one with number keys, paste it back and send manually.
+- Meta-prompt that preserves intent, constraints and variable placeholders
+  without inventing requirements.
+- LangGPT-style output structures for development, e-commerce image prompts and
+  general prompts.
+- Three candidate modes with distinct emphases; candidate count configurable
+  from 1 to 9.
+- Robust candidate parsing for local models: delimiter format, JSON repair and
+  numbered-text fallback.
+- Automatic chat-model selection from local Ollama models (embedding models are
+  skipped).
+- Minimal Tauri picker with keyboard selection, tray residency and autostart.
 
-### Known limitations
+### Removed
 
-- Global hotkey registration and clipboard injection in the Tauri app are not
-  wired yet; the preference is persisted for the next desktop milestone.
-- Terminal wrappers with full-screen TUI agents may need the CLI bypass.
-- Harness session parsing is best-effort and version-sensitive.
+- Terminal wrapper, CLI and MCP server.
+- The prompt-optimizer AGPL port, evaluation pipeline, variable workspace,
+  template management and history/library UI.
+- Shell/MCP integrations that could slow down or interfere with agent TUIs.
+
+## 0.1.0
+
+Initial prompt-filter prototype (wrapper, CLI, MCP server and Tauri editor).
