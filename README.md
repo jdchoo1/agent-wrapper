@@ -250,6 +250,14 @@ prompt-filter config set ollama.model qwen3.5:9b
 prompt-filter config set general.default_variant_count 3
 ```
 
+### 推理模型
+
+部分 Ollama 模型（例如 Qwen3 系列）会先输出 `message.thinking`，再输出最终 `message.content`。prompt-filter 优先使用最终内容；当最终内容为空时会回退到 thinking 文本，避免直接报“没有候选”。如果经常在思考阶段耗尽输出预算，可以：
+
+- 提高 `ollama.timeout_secs`；
+- 使用非思考模型；或
+- 在 Ollama 侧关闭该模型的 thinking 模式。
+
 ---
 
 ## MCP Server

@@ -6,9 +6,9 @@ This document maps `docs/project-renovation.md` to the current codebase.
 
 | Spec area | Implementation |
 | --- | --- |
-| `core/ollama_client` | `core/src/ollama.rs` — native Ollama `/api/chat` and OpenAI-compatible `/v1/chat/completions`, `/api/tags` and `/v1/models` discovery |
+| `core/ollama_client` | `core/src/ollama.rs` — native Ollama `/api/chat` and OpenAI-compatible `/v1/chat/completions`, `/api/tags` and `/v1/models` discovery; falls back to `message.thinking` / `reasoning_content` when a reasoning model leaves `content` empty |
 | `core/context_engine` | `core/src/context.rs` — session summary via Ollama, token-budget fallback, empty-history handling |
-| `core/template_store` | `core/src/templates.rs` — built-in default / rigorous / concise / delivery templates, user TOML templates, import/export, candidate save |
+| `core/template_store` | `core/src/templates.rs` — built-in default / rigorous / concise / delivery templates, user TOML templates, import/export, candidate save; user templates with a built-in id act as overrides and can be deleted to restore the built-in |
 | `core/candidate_gen` | `core/src/generator.rs` + `core/src/candidates.rs` — template rendering, Ollama call, robust `[1]【label】：...` parsing, JSON fallback, dedupe |
 | `terminal_wrapper/input_intercept` | `terminal_wrapper/src/wrapper.rs` — line-based stdin interception and agent forwarding |
 | `terminal_wrapper/selector_ui` | `terminal_wrapper/src/selector.rs` — candidate list, `1..N`, `r`, `c`, `e`, `s` selection |

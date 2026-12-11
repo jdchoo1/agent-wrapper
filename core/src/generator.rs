@@ -39,7 +39,7 @@ impl<'a, C: ChatClient> CandidateGenerator<'a, C> {
             ChatOptions {
                 model: model.map(ToOwned::to_owned),
                 temperature: 0.7,
-                max_tokens: Some((800 + count as u32 * 350).min(4096)),
+                max_tokens: Some((2048 + count as u32 * 1024).min(8192)),
             },
         )?;
 
