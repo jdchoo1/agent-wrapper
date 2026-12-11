@@ -39,7 +39,7 @@ pub fn test_candidate<C: ChatClient>(
         ChatOptions {
             model: model.map(ToOwned::to_owned),
             temperature: 0.3,
-            max_tokens: Some(2048),
+            max_tokens: Some(4096),
         },
     )
 }
@@ -70,7 +70,7 @@ pub fn evaluate_candidates<C: ChatClient>(
         ChatOptions {
             model: model.map(ToOwned::to_owned),
             temperature: 0.1,
-            max_tokens: Some(1600),
+            max_tokens: Some(4096),
         },
     )?;
     Ok(parse_evaluation(&raw, results.len()))

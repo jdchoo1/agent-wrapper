@@ -239,20 +239,29 @@ impl ChatClient for OllamaClient {
 }
 
 fn extract_chat_content(response: &Value) -> Option<String> {
-    if let Some(content) = response.pointer("/message/content").and_then(Value::as_str) {
-        return Some(content.to_string());
+    // Prefer the final answer. Ollama reasoning models such as Qwen3 may emit
+    // `message.thinking` while `message.content` is still empty when the
+    // generation budget is exhausted. Falling back to the reasoning text keeps
+    // the wrapper useful instead of failing with "no candidates".
+    for pointer in ["/message/content", "/choices/0/message/content"] {
+        if let Some(content) = response.pointer(pointer).and_then(Value::as_str) {
+            if !content.trim().is_empty() {
+                return Some(content.to_string());
+            }
+        }
     }
-    if let Some(content) = response
-        .pointer("/choices/0/message/content")
-        .and_then(Value::as_str)
-    {
-        return Some(content.to_string());
-    }
-    if let Some(content) = response.pointer("/choices/0/text").and_then(Value::as_str) {
-        return Some(content.to_string());
-    }
-    if let Some(content) = response.get("response").and_then(Value::as_str) {
-        return Some(content.to_string());
+    for pointer in [
+        "/message/thinking",
+        "/choices/0/message/reasoning_content",
+        "/choices/0/message/reasoning",
+        "/choices/0/text",
+        "/response",
+    ] {
+        if let Some(content) = response.pointer(pointer).and_then(Value::as_str) {
+            if !content.trim().is_empty() {
+                return Some(content.to_string());
+            }
+        }
     }
     None
 }
@@ -293,5 +302,14 @@ mod tests {
     fn extracts_openai_content() {
         let value = json!({"choices": [{"message": {"content": "hello"}}]});
         assert_eq!(extract_chat_content(&value).as_deref(), Some("hello"));
+    }
+
+    #[test]
+    fn falls_back_to_thinking_when_content_is_empty() {
+        let value = json!({"message": {"content": "", "thinking": "reasoning text"}});
+        assert_eq!(
+            extract_chat_content(&value).as_deref(),
+            Some("reasoning text")
+        );
     }
 }

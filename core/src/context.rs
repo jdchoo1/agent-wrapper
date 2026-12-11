@@ -57,7 +57,7 @@ impl<'a, C: ChatClient> ContextEngine<'a, C> {
             });
         }
 
-        let output_budget = self.max_tokens.clamp(128, 1024) as u32;
+        let output_budget = self.max_tokens.clamp(256, 2048) as u32;
         match self.client.chat(
             CONTEXT_SUMMARY_SYSTEM_PROMPT,
             &history,
