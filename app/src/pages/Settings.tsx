@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { HotkeyRecorder } from "../components/ui/hotkey-recorder";
 import { Input } from "../components/ui/input";
 import { Switch } from "../components/ui/switch";
 import { api, type BootstrapStatus, type Config } from "../lib/api";
@@ -162,13 +163,10 @@ export function Settings({
             </label>
           </div>
 
-          <label className="grid gap-1.5 text-xs text-muted-foreground">
-            全局热键
-            <Input
-              value={config.hotkey.enhance}
-              onChange={(event) => patchHotkey({ enhance: event.target.value })}
-            />
-          </label>
+          <HotkeyRecorder
+            value={config.hotkey.enhance}
+            onChange={(enhance) => patchHotkey({ enhance })}
+          />
 
           <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5">
             <div>

@@ -232,10 +232,44 @@ fn save_config(app: AppHandle, config: Config) -> Result<Config, String> {
     config.validate().map_err(|error| error.to_string())?;
     validate_hotkey(&config.hotkey.enhance)?;
     config.ensure_dirs().map_err(|error| error.to_string())?;
-    config.save(None).map_err(|error| error.to_string())?;
-    register_hotkey(&app, &config.hotkey.enhance, config.hotkey.enabled)?;
+
+    // Register before writing so an unavailable shortcut does not leave a
+    // config that fails to bind on every launch.
+    let previous = Config::load(None).ok();
+    if let Err(error) = register_hotkey(&app, &config.hotkey.enhance, config.hotkey.enabled) {
+        if let Some(previous) = &previous {
+            let _ = register_hotkey(&app, &previous.hotkey.enhance, previous.hotkey.enabled);
+        }
+        return Err(error);
+    }
+
+    if let Err(error) = config.save(None) {
+        if let Some(previous) = &previous {
+            let _ = register_hotkey(&app, &previous.hotkey.enhance, previous.hotkey.enabled);
+        }
+        return Err(error.to_string());
+    }
+
     apply_autostart(&app, config.general.auto_start);
     Ok(config)
+}
+
+#[tauri::command]
+fn set_hotkey_capture(app: AppHandle, active: bool) -> Result<(), String> {
+    use tauri_plugin_global_shortcut::GlobalShortcutExt;
+
+    if active {
+        app.global_shortcut()
+            .unregister_all()
+            .map_err(|error| error.to_string())?;
+        app.state::<AppState>()
+            .hotkey_active
+            .store(false, Ordering::Relaxed);
+        Ok(())
+    } else {
+        let config = Config::load(None).map_err(|error| error.to_string())?;
+        register_hotkey(&app, &config.hotkey.enhance, config.hotkey.enabled)
+    }
 }
 
 #[tauri::command]
@@ -321,6 +355,7 @@ fn main() {
             enhance_draft,
             get_config,
             save_config,
+            set_hotkey_capture,
             copy_to_clipboard,
             hide_main,
             open_data_dir
