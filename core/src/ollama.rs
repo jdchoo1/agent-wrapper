@@ -5,6 +5,22 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::time::Duration;
 
+/// One rendered chat message in a chat-completions request.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChatMessage {
+    pub role: String,
+    pub content: String,
+}
+
+impl ChatMessage {
+    pub fn new(role: impl Into<String>, content: impl Into<String>) -> Self {
+        Self {
+            role: role.into(),
+            content: content.into(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChatOptions {
     pub model: Option<String>,
@@ -22,8 +38,8 @@ impl Default for ChatOptions {
     }
 }
 
-/// Minimal abstraction so context, generation and evaluation can be tested
-/// without a live Ollama instance.
+/// Minimal client abstraction so enhancement can be tested without a live
+/// Ollama instance.
 pub trait ChatClient {
     fn chat(&self, system: &str, user: &str, options: ChatOptions) -> Result<String>;
     fn list_models(&self) -> Result<Vec<String>>;
@@ -167,17 +183,20 @@ fn request_error(url: &str, error: ureq::Error) -> PromptFilterError {
     }
 }
 
-impl ChatClient for OllamaClient {
-    fn chat(&self, system: &str, user: &str, options: ChatOptions) -> Result<String> {
+impl OllamaClient {
+    /// Send a full message array (system/user/assistant/tool).
+    pub fn chat_messages(&self, messages: &[ChatMessage], options: ChatOptions) -> Result<String> {
         let model = options.model.clone().unwrap_or_else(|| self.model.clone());
         let url = self.chat_url();
+        let messages_json: Vec<Value> = messages
+            .iter()
+            .map(|message| json!({"role": message.role, "content": message.content}))
+            .collect();
+
         let payload = if self.uses_openai_api() {
             let mut body = json!({
                 "model": model,
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": user}
-                ],
+                "messages": messages_json,
                 "temperature": options.temperature,
                 "stream": false
             });
@@ -192,11 +211,11 @@ impl ChatClient for OllamaClient {
             }
             json!({
                 "model": model,
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": user}
-                ],
+                "messages": messages_json,
                 "stream": false,
+                // Prompt rewriting benefits more from latency than deliberation.
+                // Ollama ignores this flag for non-thinking models.
+                "think": false,
                 "options": options_body
             })
         };
@@ -208,6 +227,18 @@ impl ChatClient for OllamaClient {
                 truncate_chars(&response.to_string(), 400)
             ))
         })
+    }
+}
+
+impl ChatClient for OllamaClient {
+    fn chat(&self, system: &str, user: &str, options: ChatOptions) -> Result<String> {
+        self.chat_messages(
+            &[
+                ChatMessage::new("system", system),
+                ChatMessage::new("user", user),
+            ],
+            options,
+        )
     }
 
     fn list_models(&self) -> Result<Vec<String>> {

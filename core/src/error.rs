@@ -13,9 +13,6 @@ pub enum PromptFilterError {
         source: std::io::Error,
     },
 
-    #[error("invalid JSON: {0}")]
-    Json(#[from] serde_json::Error),
-
     #[error("invalid TOML: {0}")]
     TomlDe(#[from] toml::de::Error),
 
@@ -27,9 +24,6 @@ pub enum PromptFilterError {
 
     #[error("the model did not return any candidates")]
     NoCandidates,
-
-    #[error("not found: {0}")]
-    NotFound(String),
 
     #[error("invalid input: {0}")]
     InvalidInput(String),

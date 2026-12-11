@@ -1,6 +1,6 @@
 [package]
 name = "prompt-filter-core"
-description = "Core prompt enhancement, context, template and evaluation engine for prompt-filter"
+description = "Local prompt refinement: meta-prompt, LangGPT structures and candidate parsing"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,8 +15,6 @@ serde_json.workspace = true
 toml.workspace = true
 ureq.workspace = true
 dirs.workspace = true
-chrono.workspace = true
 uuid.workspace = true
-regex.workspace = true
 
 [dev-dependencies]

@@ -1,430 +1,149 @@
 # prompt-filter
 
-> **prompt-filter: refine your prompt locally, before it hits your agent.**
+> **Refine your prompt locally, before you press Enter.**
 
-prompt-filter 是一个**本地前置提示词增强代理**。它在消息真正发送给 Agent 之前拦截输入，读取当前会话上下文，调用本地 Ollama 模型生成多条增强候选，用户选择后再把选中的提示词转发给目标 Agent。
-
-它不是“发送后再改写”的 Agent 内部工具，也不是云端提示词服务。主流程是：
+prompt-filter 是一个本地前置提示词增强器。你在 Claude、Codex、dsh 等 Agent 的输入框里写完口语化草稿后，不直接回车，而是按一个全局热键：
 
 ```text
-输入 → 回车拦截 → 读取上下文 → 本地增强 → 选择候选 → 转发给 Agent
+输入草稿 → 按热键 → 本地 Ollama 生成 N 个增强候选
+→ 数字键选一个 → 写回剪贴板 → 粘贴后回车发送
 ```
 
-同时提供：
+它不会注入 Agent、不会包装终端、不会自动发送。选择权始终在你手里。
 
-- **Terminal Wrapper**：Claude Code / Codex / DeepSeek CLI 等终端 Agent 的主链路。
-- **CLI**：一次性增强、测试、评估、沉淀、复用。
-- **MCP Server**：Claude Desktop / Codex / Cursor 等 MCP 客户端可主动调用增强能力。
-- **Tauri App**：模板编辑、实时预览、模型配置、历史与模板库。
-- **本地模板库 / 历史 / 评估**：保留“优化 → 测试 → 评估 → 沉淀 → 复用”闭环。
-- **多 Harness 兼容**：Claude Code、Codex、DeepSeek CLI、Pi / Oh My Pi、Hermes；Cursor / Web GUI 使用剪贴板热键旁路。
+## 为什么不是“拦截回车”
 
----
+在任意 App 的输入框里劫持 Enter 需要系统级键盘钩子或进程注入，脆弱且容易破坏正常输入；终端 wrapper 也会拖慢 Claude Code 的全屏 TUI。prompt-filter 选择更稳的方案：
 
-## 为什么需要 prompt-filter
+- 用**全局热键代替回车**触发增强；
+- 候选写入剪贴板，你确认后自己按回车发送；
+- 对 Claude Desktop、Claude Code、Codex、dsh、Cursor、浏览器全部通用。
 
-大多数提示词工具是“打开一个网页，输入草稿，复制结果，再回到 Agent”。prompt-filter 把这一步放到 Agent 前面：
+## 核心设计
 
-- 不改变 Agent 的工作方式；
-- 不把 API Key 或提示词发到第三方；
-- 利用当前会话历史，而不是孤立地改写一句话；
-- 一次生成多条不同侧重点的候选，由用户决定；
-- 选中的结果可以测试、评估、保存并在下一次复用。
+### Meta-prompt
 
----
+增强器本身不是任务执行者。它收到你的口语化草稿后，按固定原则改写：
 
-## 快速开始
+- 保留原意、专有名词、变量占位符和已有硬约束；
+- 不新增用户没有提出的需求或事实；
+- 对未指定的信息，不强行假设唯一方案；
+- 补全目标、约束、交付物、验收标准、边界与禁止项；
+- 输出可直接发送的完整提示词，而不是修改建议。
 
-### 前置条件
+### LangGPT 结构
 
-- Rust stable（建议 1.82+）
-- [Ollama](https://ollama.com/) 正在运行
-- 一个本地模型，例如：
+增强后的提示词采用 LangGPT 风格的结构：
 
-```bash
-ollama pull qwen3.5:9b
+```markdown
+# Role: ...
+## Profile
+## Goal
+## Skills
+## Rules
+## Workflow
+## Output
 ```
 
-prompt-filter **不打包任何模型**，只通过 HTTP 调用你配置的 Ollama / OpenAI-compatible 端点。
+电商出图使用专用结构：`Subject / Scene / Style / Composition / Lighting / Materials / Details / Text / Layout / Aspect Ratio / Negative Prompt`。
 
-### 构建
+### 候选模式
 
-```bash
-cargo build --release
-```
-
-产物：
-
-```text
-target/release/prompt-filter          # CLI / wrapper 入口
-target/release/prompt-filter-wrapper  # 独立 wrapper
-target/release/prompt-filter-mcp      # MCP stdio server
-```
-
-### 预编译产物
-
-推送 `v*` 标签会触发 `.github/workflows/release.yml`，为 Linux x86_64、macOS Apple Silicon、Windows x86_64 构建上述三个二进制，并自动附加到 GitHub Release：
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-已发布的版本可直接从 [Releases](https://github.com/jdchoo1/prompt-filter/releases) 下载。
-
-### 初始化并检查连接
-
-```bash
-./target/release/prompt-filter config init
-./target/release/prompt-filter ollama ping
-```
-
-默认配置写入 `~/.prompt-filter/config.toml`。
-
-### 一次性增强
-
-```bash
-prompt-filter "帮我加一个登录接口"
-prompt-filter "帮我加一个登录接口" --context "项目是 Rust + React，已有 JWT 中间件"
-prompt-filter "帮我加一个登录接口" --count 3 --model qwen3.5:9b --json
-```
-
-### 启动终端 Wrapper（主入口）
-
-```bash
-# Claude Code
-prompt-filter run --harness claude-code --cmd "claude"
-
-# Codex
-prompt-filter run --harness codex --cmd "codex"
-
-# 任意命令行 Agent（不需要会话上下文）
-prompt-filter run --harness none --cmd "my-agent --interactive"
-```
-
-进入 wrapper 后：
-
-1. 输入原始草稿，按回车；
-2. prompt-filter 读取当前 Agent 会话（如果支持），压缩上下文，调用 Ollama；
-3. 终端展示候选；
-4. 输入数字选择，或使用下面的快捷键；
-5. 选中的内容会被转发给 Agent。
-
-### 快捷键
-
-| 输入 | 行为 |
+| 模式 | 候选侧重 |
 | --- | --- |
-| `1` `2` `3` … | 选择对应候选并转发 |
-| `r` / `raw` | 直接发送原始输入，跳过增强 |
-| `c` / `cancel` | 丢弃本次输入 |
-| `e` / `edit` | 用 `$VISUAL` / `$EDITOR` 编辑选中候选后发送 |
-| `s` / `save` | 把候选保存到本地模板库 |
-| `:quit` / `:q` / `Ctrl-D` | 退出 wrapper |
+| 开发 | 严谨开发版、工程简报版、边界与验收版 |
+| 出图 | 产品主图版、场景氛围版、海报/文字版 |
+| 通用 | LangGPT 结构化版、简洁直接版、细节补全版 |
 
-增强失败、Ollama 超时或模型返回空内容时，wrapper 会询问是否直接发送原始文本；上下文读取失败时会降级为无上下文增强并打印警告。
+候选数量可在设置中调整为 1–9。
 
----
+## 环境要求
 
-## 闭环：优化 → 测试 → 评估 → 沉淀 → 复用
-
-### 1. 优化
+- Rust stable（1.82+）
+- Node 24 + pnpm 12
+- [Ollama](https://ollama.com/) 正在运行，并已拉取一个本地模型：
 
 ```bash
-prompt-filter enhance "原始草稿" --context "会话摘要" --count 3
+ollama pull qwen3:8b
 ```
 
-或直接使用 wrapper。默认模板会生成三条不同侧重点的候选：
+prompt-filter 不打包模型，只通过 HTTP 调用你配置的端点。
 
-- 严谨开发版
-- 简洁直接版
-- 细节交付版
-
-内置模板还有 `rigorous`、`concise`、`delivery`，以及默认摘要模板和评估模板。
-
-编辑内置模板会创建同名用户覆盖：
+## 开发与构建
 
 ```bash
-prompt-filter template edit default
-prompt-filter template list          # default 现在显示为用户覆盖
-prompt-filter template remove default # 删除覆盖，恢复内置默认
+scripts/build-app.sh   # 打包桌面应用
+scripts/smoke-test.sh  # fmt + clippy + tests + 前端构建
 ```
 
-### 2. 测试
-
-把一个候选放到测试输入上运行：
+或手动：
 
 ```bash
-prompt-filter test \
-  --candidate @candidate.md \
-  --input "用户说：帮我加登录" \
-  --json
+cd app
+pnpm install
+pnpm tauri dev      # 开发
+pnpm tauri build    # 打包
 ```
-
-### 3. 评估
-
-同时运行多个候选，让评估模型比较输出：
-
-```bash
-prompt-filter evaluate \
-  --input "用户说：帮我加登录" \
-  --candidate @candidate-a.md \
-  --candidate @candidate-b.md \
-  --candidate @candidate-c.md
-```
-
-输出每个候选的 1–10 分、理由、winner 和总结。评估模板要求模型输出严格 JSON；解析失败时会保留原始文本。
-
-### 4. 沉淀
-
-保存一条提示词到本地模板库：
-
-```bash
-prompt-filter save \
-  --content @candidate.md \
-  --title "登录接口实现模板" \
-  --tags "backend,auth"
-```
-
-也可以把候选保存为增强模板（携带固定正文，作为可复用资产）：
-
-```bash
-prompt-filter template save-candidate "登录接口实现模板" --file candidate.md
-```
-
-### 5. 复用
-
-```bash
-prompt-filter library list
-prompt-filter library show <id>
-prompt-filter library use <id>      # 打印内容并增加使用次数
-prompt-filter library search "登录"
-```
-
-在 wrapper 中选择候选后按 `s`，也可以直接保存到模板库。
-
----
 
 ## 配置
 
-默认路径：`~/.prompt-filter/config.toml`
+首次启动会检测 Ollama，自动选择一个可用的聊天模型（跳过 embedding 模型），并写入 `~/.prompt-filter/config.toml`：
 
 ```toml
 [ollama]
 endpoint = "http://localhost:11434"
-model = "qwen3.5:9b"
-# judge_model = "qwen3.5:9b"   # 可选；评估时使用
+model = "qwen3:8b"
 timeout_secs = 120
 temperature = 0.7
 
 [general]
-default_variant_count = 3
-context_max_tokens = 4096
-history_limit = 500
-auto_save_history = true
-
-[templates]
-active_template = "default"
-
-[harness]
-# 可选：显式指定会话文件或目录
-# claude_code_session_path = "~/.claude/projects/..."
-# codex_session_path = "~/.codex/sessions"
-# deepseek_session_path = "..."
-# hermes_session_path = "..."
-# pi_session_path = "..."
-# cursor_session_path = "..."
+candidate_count = 3
+mode = "dev"        # dev | image | general
+auto_start = true
 
 [hotkey]
-enabled = false
-enhance = "CmdOrCtrl+Shift+P"
-clipboard_paste = true
+enabled = true
+enhance = "CmdOrCtrl+Shift+Space"
 ```
 
-环境变量覆盖：
+设置页可直接修改 endpoint、模型、热键、候选数量和默认模式。
 
-```bash
-PROMPT_FILTER_CONFIG=/path/to/config.toml
-PROMPT_FILTER_HOME=/path/to/data-dir
-PROMPT_FILTER_OLLAMA_ENDPOINT=http://localhost:11434
-PROMPT_FILTER_OLLAMA_MODEL=qwen3.5:9b
-PROMPT_FILTER_VARIANT_COUNT=3
-PROMPT_FILTER_TEMPLATE=default
-PROMPT_FILTER_TIMEOUT_SECS=120
-```
+## 使用
 
-常用命令：
+1. 在任意 Agent 输入框里写口语化草稿；
+2. 复制草稿（或选中后复制），按全局热键；
+3. App 自动生成候选；
+4. 数字键 `1-9` 直接使用，`↑↓` 选择，`Enter` 使用，`Esc` 清空；
+5. 回到输入框粘贴，确认后按回车发送。
 
-```bash
-prompt-filter config show
-prompt-filter config path
-prompt-filter config set ollama.model qwen3.5:9b
-prompt-filter config set general.default_variant_count 3
-```
+也可以直接在 App 的文本框里输入草稿并点「生成方案」。
 
-### 推理模型
-
-部分 Ollama 模型（例如 Qwen3 系列）会先输出 `message.thinking`，再输出最终 `message.content`。prompt-filter 优先使用最终内容；当最终内容为空时会回退到 thinking 文本，避免直接报“没有候选”。如果经常在思考阶段耗尽输出预算，可以：
-
-- 提高 `ollama.timeout_secs`；
-- 使用非思考模型；或
-- 在 Ollama 侧关闭该模型的 thinking 模式。
-
----
-
-## MCP Server
-
-MCP 是辅助链路，不是主入口。它适合：
-
-- Agent 已经发送消息后，主动调用增强；
-- Claude Desktop / Codex / Cursor 等 MCP 客户端独立调用；
-- 模板测试和批量评估。
-
-在 MCP 客户端配置中加入：
-
-```json
-{
-  "mcpServers": {
-    "prompt-filter": {
-      "command": "/absolute/path/to/prompt-filter-mcp",
-      "env": {
-        "PROMPT_FILTER_CONFIG": "/Users/you/.prompt-filter/config.toml"
-      }
-    }
-  }
-}
-```
-
-如果使用 `cargo run`：
-
-```json
-{
-  "mcpServers": {
-    "prompt-filter": {
-      "command": "cargo",
-      "args": ["run", "--release", "-p", "prompt-filter-mcp"]
-    }
-  }
-}
-```
-
-工具：
-
-| 工具 | 作用 |
-| --- | --- |
-| `prompt_filter_optimize` | 生成 1–5 条增强候选 |
-| `prompt_filter_test` | 在测试输入上运行一个候选 |
-| `prompt_filter_evaluate` | 运行多个候选并让评估模型打分 |
-| `prompt_filter_save` | 保存到本地模板库 |
-| `prompt_filter_library` | 列出 / 查看 / 搜索 / 复用 / 删除模板库 |
-| `prompt_filter_templates` | 列出 / 查看增强模板 |
-| `prompt_filter_history` | 查看 / 清空增强历史 |
-
-MCP server 只通过 stdio 通信，日志写入 stderr，不会污染 JSON-RPC stdout。
-
----
-
-## Tauri App
-
-`tauri_app/` 提供模板编辑、预览、配置、历史和模板库界面。
-
-```bash
-cd tauri_app
-pnpm install
-pnpm tauri dev
-```
-
-构建：
-
-```bash
-pnpm tauri build
-```
-
-前端是 TypeScript + Vite，后端命令直接复用 `prompt-filter-core`。热键与剪贴板回填的配置已持久化；跨平台全局热键注册需要在桌面打包环境中接入 Tauri 的 global-shortcut 插件（见「已知限制」）。
-
----
-
-## 支持的 Harness
-
-| Harness | 会话读取 | 输入注入 | 说明 |
-| --- | --- | --- | --- |
-| Claude Code / Claude CLI | `~/.claude/projects/**/*.jsonl` | stdin wrapper | 第一优先级 |
-| Codex CLI | `~/.codex/sessions/**/*.jsonl` | stdin wrapper | 依赖其会话持久化位置 |
-| DeepSeek CLI / Harness | 可配置路径 / `~/.deepseek/**` | stdin wrapper | 版本差异需适配 |
-| Cursor | 无通用会话文件 | 剪贴板 + 热键旁路 | IDE 输入框无法底层拦截 |
-| Pi / Oh My Pi | 可配置路径 / `~/.pi/**` / `~/.oh-my-pi/**` | 终端版 wrapper；网页版旁路 | |
-| Hermes | 可配置路径 / `~/.hermes/**` | stdin wrapper | 优先读取官方会话文件 |
-
-会话解析是**尽力而为**的：不同版本 Agent 的 JSON 结构可能变化，无法识别时会降级为无上下文增强，并打印警告。
-
----
-
-## 目录结构
+## 项目结构
 
 ```text
-prompt-filter/
-├── core/                # Rust 核心：Ollama、上下文、模板、候选、历史、评估
-├── terminal_wrapper/    # 终端前置代理：输入拦截、选择器、harness 适配
-├── mcp_server/          # MCP stdio server
-├── cli/                 # prompt-filter CLI
-├── tauri_app/           # TS + Rust 模板编辑 / 预览 GUI
-├── config/              # 示例配置
-├── docs/                # 规格与实现说明
-└── .github/workflows/   # CI
+core/                      # MIT
+  src/config.rs            # 配置与模式
+  src/meta_prompt.rs       # meta-prompt + LangGPT 模板
+  src/enhance.rs           # Ollama 调用 + N 候选解析
+  src/ollama.rs            # Ollama / OpenAI-compatible 客户端
+  templates/               # LangGPT 结构、meta-prompt、许可证
+app/                       # Tauri 2 + React + Tailwind
+  src-tauri/src/main.rs    # 热键、剪贴板、托盘、命令
+  src/App.tsx              # 主界面
+  src/pages/Picker.tsx     # 候选选择
+  src/pages/Settings.tsx   # 设置
 ```
 
-数据目录：
+## 已知限制
 
-```text
-~/.prompt-filter/
-├── config.toml
-├── templates/           # 用户增强模板
-├── library/             # 已沉淀提示词
-└── history.jsonl        # 增强历史
-```
+- 目前是「复制草稿 → 热键 → 候选 → 手动粘贴」，不是系统级 Enter 劫持；
+- 自动粘贴尚未实现；跨平台自动粘贴需要 Accessibility / UI Automation 权限；
+- macOS 包默认未签名/未公证，首次打开会触发系统提示；
+- 候选质量依赖本地模型；建议 7B–9B 级别模型；
+- 热键会读取当前剪贴板并发送给你配置的 Ollama 端点；请只配置可信端点，敏感内容不要留在剪贴板里。
 
----
+## 第三方与许可证
 
-## 已知限制与兼容性风险
-
-1. **GUI / Web Agent 无法原生拦截输入框**：Cursor 主输入框、Pi 网页等没有通用跨平台 stdin 拦截；使用剪贴板热键旁路，不做系统级全局钩子。
-2. **不同版本 Agent 的会话存储路径会变**：适配器需要版本适配，解析失败时降级为无上下文增强。
-3. **上下文摘要会消耗本地算力**：长会话会增加延迟；超过 `context_max_tokens` 时才调用摘要模型，否则直接使用原文。
-4. **依赖 Ollama 正常运行**：prompt-filter 不打包模型，也不会自动下载模型。
-5. **终端 wrapper 是行级透传**：全屏 TUI Agent 可能出现渲染异常；此时降级为 CLI + 剪贴板/热键旁路。
-6. **Tauri 全局热键**：配置已保存，跨平台全局热键注册仍需要在桌面打包环境中接入 Tauri global-shortcut 插件；当前版本不声称已完成系统级热键。
-7. **评估是 LLM-as-judge**：评分不等于绝对质量，适合在多个候选之间做相对比较。
-
----
-
-## 安全与隐私
-
-- 提示词、上下文、历史、模板库都保存在本机 `~/.prompt-filter`。
-- 模型请求只发往你配置的 Ollama / OpenAI-compatible endpoint。
-- 不需要云端账号，不集成任何遥测。
-- MCP server 不会把 API Key 或配置写入 stdout。
-- 会话文件读取是只读的；prompt-filter 不会修改 Agent 的会话存储。
-
----
-
-## 开发
-
-```bash
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cargo build --workspace
-```
-
-Tauri app 位于 workspace 之外，需要单独安装前端依赖：
-
-```bash
-cd tauri_app
-pnpm install
-pnpm tauri dev
-```
-
----
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+- 主仓库代码：MIT。
+- `core/templates/langgpt_dev.md` 改编自 [LangGPT](https://github.com/langgptai/LangGPT)（Apache-2.0），许可证见 `core/templates/LICENSE-APACHE-2.0`。
+- Meta-prompt 为独立编写，仅参考 prompt-optimizer 等工具的提示词优化原则，不包含其 AGPL-3.0 文本。
