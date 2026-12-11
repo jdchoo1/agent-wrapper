@@ -1,0 +1,22 @@
+[package]
+name = "prompt-filter-app"
+description = "prompt-filter Tauri template editor and preview app"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT"
+authors = ["jdchoo1"]
+repository = "https://github.com/jdchoo1/prompt-filter"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+prompt-filter-core = { path = "../../core" }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
