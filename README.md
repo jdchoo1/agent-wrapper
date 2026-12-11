@@ -61,6 +61,17 @@ target/release/prompt-filter-wrapper  # 独立 wrapper
 target/release/prompt-filter-mcp      # MCP stdio server
 ```
 
+### 预编译产物
+
+推送 `v*` 标签会触发 `.github/workflows/release.yml`，为 Linux x86_64、macOS Apple Silicon、Windows x86_64 构建上述三个二进制，并自动附加到 GitHub Release：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+已发布的版本可直接从 [Releases](https://github.com/jdchoo1/prompt-filter/releases) 下载。
+
 ### 初始化并检查连接
 
 ```bash
