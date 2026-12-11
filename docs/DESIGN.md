@@ -49,6 +49,9 @@ numbered-text format.
 - The picker calls `enhance_draft`; number keys / arrows / Enter select a
   candidate; the selected candidate is written to the clipboard and the window
   hides so the user can paste back into the original input.
+- The settings page records a hotkey by listening for `keydown`; the existing
+  global shortcut is temporarily unregistered so pressing it cannot trigger a
+  quick-enhance while recording.
 - Tray icon keeps the app and hotkey alive after closing the window.
 - Autostart is optional (production builds).
 

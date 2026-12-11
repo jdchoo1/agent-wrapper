@@ -106,7 +106,7 @@ enabled = true
 enhance = "CmdOrCtrl+Shift+Space"
 ```
 
-设置页可直接修改 endpoint、模型、热键、候选数量和默认模式。
+设置页可直接修改 endpoint、模型、候选数量和默认模式。全局热键是录制控件：点击后直接按下想要的组合键（无需输入字符），`Esc` 取消，保存后生效。
 
 ## 使用
 

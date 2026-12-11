@@ -19,6 +19,8 @@ Rebuilt as a minimal pre-send prompt enhancer.
 - Automatic chat-model selection from local Ollama models (embedding models are
   skipped).
 - Minimal Tauri picker with keyboard selection, tray residency and autostart.
+- Global hotkey recorder: click the field and press the key combination instead
+  of typing an accelerator string.
 
 ### Removed
 

@@ -55,5 +55,7 @@ export const api = {
   hideMain: () => invoke<void>("hide_main"),
   getConfig: () => invoke<Config>("get_config"),
   saveConfig: (config: Config) => invoke<Config>("save_config", { config }),
+  setHotkeyCapture: (active: boolean) =>
+    invoke<void>("set_hotkey_capture", { active }),
   openDataDir: () => invoke<void>("open_data_dir"),
 };
