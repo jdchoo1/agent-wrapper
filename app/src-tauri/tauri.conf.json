@@ -43,6 +43,9 @@
     "resources": {
       "../../LICENSE": "LICENSE",
       "../../NOTICE": "NOTICE"
+    },
+    "macOS": {
+      "signingIdentity": "-"
     }
   }
 }
