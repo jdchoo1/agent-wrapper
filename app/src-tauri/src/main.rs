@@ -110,6 +110,12 @@ struct SessionDraft {
     available: bool,
 }
 
+#[derive(Debug, Serialize)]
+struct EnhanceResponse {
+    candidates: Vec<Candidate>,
+    context: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 struct ModelReport {
     provider: ModelProvider,
@@ -591,7 +597,7 @@ async fn enhance_draft(
     mode: Option<EnhanceMode>,
     session_id: Option<String>,
     request_id: u64,
-) -> Result<Vec<Candidate>, String> {
+) -> Result<EnhanceResponse, String> {
     let config = Config::load(None).map_err(|error| error.to_string())?;
     let mode = mode.unwrap_or(config.general.mode);
     let model = config.model.model.clone();
@@ -637,7 +643,10 @@ async fn enhance_draft(
                     },
                 );
             }
-            Ok(candidates)
+            Ok(EnhanceResponse {
+                candidates,
+                context,
+            })
         }
         Err(EnhanceError::Cancelled) => Err(language
             .pick("已停止生成", "Generation stopped")

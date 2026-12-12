@@ -188,9 +188,10 @@ request and suppresses the completion notification.
 - Clipboard content is sent to the configured model provider only when you
   trigger enhancement.
 - With a terminal session, the current input or selected draft is sent.
-- Agent context is optional. When enabled, recent conversation text and git
-  state can be sent to the provider. Disable **Read agent context** if that is
-  not acceptable, especially with an external provider.
+- Context association is optional. When enabled, recent conversation text and
+  git state can be sent to the provider. Disable **Context association** if that
+  is not acceptable, especially with an external provider. The app shows the
+  exact context sent to the model after each generation.
 - API keys remain in the local config file and are not included in context.
 - Session bridge tokens are local and bound to loopback only.
 

@@ -96,6 +96,10 @@ export function Picker({
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [contextInfo, setContextInfo] = useState<{
+    text: string | null;
+  } | null>(null);
+  const [contextOpen, setContextOpen] = useState(true);
   const [activeSession, setActiveSession] = useState<QuickSession | null>(null);
   const lastNonce = useRef(0);
   const cardsRef = useRef<HTMLDivElement | null>(null);
@@ -149,11 +153,15 @@ export function Picker({
     setBusy(true);
     setElapsed(0);
     setError(null);
+    setContextInfo(null);
     setCandidates([]);
     setSelected(0);
     try {
-      const list = await api.enhance(text, nextMode, sessionId, requestId);
+      const result = await api.enhance(text, nextMode, sessionId, requestId);
       if (activeRequest.current !== requestId) return;
+      const list = result.candidates;
+      setContextInfo({ text: result.context });
+      setContextOpen(true);
       if (auto && sessionId) {
         try {
           const current = await api.sessionDraft(sessionId);
@@ -530,6 +538,46 @@ export function Picker({
           )}
         </CardContent>
       </Card>
+
+      {contextInfo && (
+        <Card className="rounded-lg">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <FileText size={16} className="text-primary" />
+                {t("contextTitle")}
+              </CardTitle>
+              <CardDescription>{t("contextDesc")}</CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge tone={contextInfo.text ? "success" : "neutral"}>
+                {contextInfo.text
+                  ? t("contextUsed")
+                  : status.config.general.include_agent_context
+                    ? t("contextNone")
+                    : t("contextDisabled")}
+              </Badge>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setContextOpen((open) => !open)}
+              >
+                {contextOpen ? t("contextHide") : t("contextShow")}
+              </Button>
+            </div>
+          </CardHeader>
+          {contextOpen && (
+            <CardContent className="px-5 pb-4 pt-2">
+              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-secondary/60 p-2.5 font-mono text-[11px] leading-relaxed">
+                {contextInfo.text ??
+                  (status.config.general.include_agent_context
+                    ? t("contextNoneDetail")
+                    : t("contextDisabledDetail"))}
+              </pre>
+            </CardContent>
+          )}
+        </Card>
+      )}
 
       <Card className="flex min-h-[220px] flex-col rounded-lg">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
