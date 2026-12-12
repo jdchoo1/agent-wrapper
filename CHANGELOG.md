@@ -40,6 +40,13 @@
 
 ### Changed
 
+- Redesigned the GitHub Pages landing page around a warm owl-inspired palette
+  (cream, espresso, caramel and amber), with a collage hero, click-to-play demo
+  poster, case tiles, a ranking-style flow panel, FAQ and a large footer
+  watermark.
+- GitHub Pages now deploys from `main` only. The `github-pages` environment
+  rejects `dev` deployments, so `dev` pushes build and test without attempting a
+  production deploy.
 - Renamed the project, desktop app, repository, package names and data
   directory to agent-wrapper. Existing `~/.prompt-filter` data is migrated to
   `~/.agent-wrapper` on first launch, and legacy `PROMPT_FILTER_*` environment
