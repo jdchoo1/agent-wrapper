@@ -1,7 +1,7 @@
 use crate::config::{Config, EnhanceMode};
 use crate::error::{PromptFilterError, Result};
 use crate::meta_prompt::{build_system_prompt, build_user_prompt};
-use crate::ollama::{ChatMessage, ChatOptions, OllamaClient};
+use crate::model::{ChatMessage, ChatOptions, ModelClient};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -12,7 +12,7 @@ pub struct Candidate {
 }
 
 pub fn enhance(
-    client: &OllamaClient,
+    client: &ModelClient,
     config: &Config,
     mode: EnhanceMode,
     draft: &str,
@@ -33,8 +33,8 @@ pub fn enhance(
             ChatMessage::new("user", user),
         ],
         ChatOptions {
-            model: Some(config.ollama.model.clone()),
-            temperature: config.ollama.temperature,
+            model: Some(config.model.model.clone()),
+            temperature: config.model.temperature,
             max_tokens: Some(max_tokens),
         },
     )?;

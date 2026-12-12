@@ -19,8 +19,8 @@ pub enum PromptFilterError {
     #[error("could not serialize TOML: {0}")]
     TomlSer(#[from] toml::ser::Error),
 
-    #[error("Ollama request failed: {0}")]
-    Ollama(String),
+    #[error("model request failed: {0}")]
+    Model(String),
 
     #[error("the model did not return any candidates")]
     NoCandidates,

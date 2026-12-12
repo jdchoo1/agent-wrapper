@@ -1,6 +1,6 @@
 [package]
 name = "prompt-filter-app"
-description = "Local pre-send prompt enhancer with N candidates and a global hotkey"
+description = "Model-agnostic pre-send prompt enhancer with N candidates and a global hotkey"
 version = "0.2.0"
 edition = "2021"
 rust-version = "1.82"
@@ -16,6 +16,7 @@ tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-clipboard-manager = "2"
 tauri-plugin-global-shortcut = "2"
+tauri-plugin-notification = "2"
 serde = { version = "1", features = ["derive"] }
 prompt-filter-core = { path = "../../core" }
 
