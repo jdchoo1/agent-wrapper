@@ -1,0 +1,50 @@
+name: Seed starter tasks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - ".github/community-tasks.json"
+      - ".github/workflows/seed-tasks.yml"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const tasks = JSON.parse(
+              fs.readFileSync(".github/community-tasks.json", "utf8"),
+            );
+            const existing = await github.paginate(
+              github.rest.issues.listForRepo,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: "all",
+                per_page: 100,
+              },
+            );
+            const titles = new Set(existing.map((issue) => issue.title));
+            let created = 0;
+            for (const task of tasks) {
+              if (titles.has(task.title)) continue;
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: task.title,
+                body: task.body,
+                labels: task.labels,
+              });
+              created += 1;
+              core.info(`Created: ${task.title}`);
+            }
+            core.info(`Created ${created} starter task issue(s).`);

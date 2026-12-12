@@ -40,6 +40,29 @@ clipboard
 GitHub allows up to 20 topics. Keep the most specific ones first. Do not add
 irrelevant trending topics; that hurts trust and search quality.
 
+**Homepage**: `https://jdchoo1.github.io/agent-wrapper/`
+
+## Website and GitHub Pages
+
+The site lives in `docs/` and is deployed by
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml). It is a static,
+dependency-free landing page with a bilingual language switch, a case gallery
+and the prompt-craft guides.
+
+One-time setup:
+
+1. Open **Settings → Pages**.
+2. Set **Source** to **GitHub Actions**.
+3. Run the **Deploy site** workflow, or push a change under `docs/`.
+4. Confirm `https://jdchoo1.github.io/agent-wrapper/` loads and the language
+   toggle works.
+5. Set the About **Homepage** to the same URL.
+
+The workflow deploys on `main` when `docs/` changes. The `github-pages`
+environment only permits the `main` branch, so `dev` pushes do not deploy.
+`docs/.nojekyll`, `robots.txt` and `sitemap.xml` are included. The site is
+intentionally static; there is no build step and no third-party JavaScript.
+
 ## Social preview
 
 Use `docs/assets/social-preview.png` (1280 × 640) in:
@@ -52,7 +75,8 @@ agent wrapper diagram."
 
 ## Repository features
 
-- Enable **Issues** with the templates in `.github/ISSUE_TEMPLATE/`.
+- Enable **Issues** with the templates in `.github/ISSUE_TEMPLATE/`, including
+  the starter-task proposal.
 - Enable **Discussions** for usage questions and show-and-tell. Link
   `SUPPORT.md` to it if enabled.
 - Enable **Private vulnerability reporting** and reference `SECURITY.md`.
@@ -60,6 +84,9 @@ agent wrapper diagram."
   for `main`, and disallow force pushes to `main`.
 - Pin the latest release and one "good first issue" after the first public
   release.
+- Create the starter tasks from [CONTRIBUTING.md](../CONTRIBUTING.md#starter-tasks)
+  and label them `good first issue` / `help wanted`. Keep the list small enough
+  that every issue is real and current.
 
 ## Release discoverability
 

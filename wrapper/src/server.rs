@@ -1,21 +1,48 @@
 use crate::input::InputTracker;
 use agent_wrapper_core::session::{
-    SessionRecord, SessionRequest, SessionResponse, SessionStatus, MAX_SESSION_MESSAGE_BYTES,
+    AutoTrigger, SessionRecord, SessionRequest, SessionResponse, SessionStatus,
+    AUTO_TRIGGER_VERSION, MAX_SESSION_MESSAGE_BYTES,
 };
-use agent_wrapper_core::{AgentWrapperError, Result};
+use agent_wrapper_core::{AgentWrapperError, Config, Result};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 const MAX_INJECT_CHARS: usize = 200_000;
+const AUTO_IDLE_DELAY: Duration = Duration::from_millis(2500);
+const APP_HEARTBEAT_MAX_AGE: Duration = Duration::from_secs(10);
+
+#[derive(Debug, Clone, Copy, Default)]
+struct AutoSettings {
+    auto_idle: bool,
+}
+
+#[derive(Debug, Default)]
+struct AutoSettingsCache {
+    modified: Option<SystemTime>,
+    settings: AutoSettings,
+}
+
+fn app_is_running() -> bool {
+    Config::data_dir()
+        .ok()
+        .map(|dir| dir.join("app-heartbeat"))
+        .and_then(|path| std::fs::metadata(path).ok())
+        .and_then(|metadata| metadata.modified().ok())
+        .and_then(|modified| modified.elapsed().ok())
+        .is_some_and(|age| age < APP_HEARTBEAT_MAX_AGE)
+}
 
 pub struct SharedSession {
     pub record: SessionRecord,
     tracker: Mutex<InputTracker>,
     bracketed_paste: AtomicBool,
     writer: Arc<Mutex<Box<dyn Write + Send>>>,
+    auto_cache: Mutex<AutoSettingsCache>,
+    last_idle_draft: Mutex<Option<String>>,
+    suppress_idle: AtomicBool,
 }
 
 impl SharedSession {
@@ -54,7 +81,94 @@ impl SharedSession {
         }
     }
 
-    fn inject(&self, text: &str) -> Result<String> {
+    fn auto_settings(&self) -> AutoSettings {
+        let modified = Config::resolve_config_path(None)
+            .ok()
+            .and_then(|path| std::fs::metadata(path).ok())
+            .and_then(|metadata| metadata.modified().ok());
+        let Ok(mut cache) = self.auto_cache.lock() else {
+            return AutoSettings::default();
+        };
+        if cache.modified != modified {
+            if let Ok(config) = Config::load(None) {
+                cache.settings = AutoSettings {
+                    auto_idle: config.general.auto_idle,
+                };
+            }
+            cache.modified = modified;
+        }
+        cache.settings
+    }
+
+    fn snapshot(&self) -> Option<crate::input::InputSnapshot> {
+        self.tracker.lock().ok().map(|tracker| tracker.snapshot())
+    }
+
+    fn accepts_submit(&self) -> bool {
+        self.tracker
+            .lock()
+            .map(|tracker| tracker.accepts_submit())
+            .unwrap_or(false)
+    }
+
+    /// Called periodically by the wrapper. Triggers idle enhancement after a
+    /// typing pause.
+    pub fn tick_auto(&self) {
+        if !self.auto_settings().auto_idle || !app_is_running() || !self.accepts_submit() {
+            return;
+        }
+        let Some(snapshot) = self.snapshot() else {
+            return;
+        };
+        // After injecting a candidate, do not auto-enhance again until the
+        // input has been cleared/submitted or manually triggered.
+        if self.suppress_idle.load(Ordering::Relaxed) {
+            if snapshot.draft.trim().is_empty() {
+                self.suppress_idle.store(false, Ordering::Relaxed);
+            }
+            return;
+        }
+        if !snapshot.available || snapshot.draft.trim().is_empty() {
+            return;
+        }
+        if SessionRecord::now_ms().saturating_sub(snapshot.last_input_at)
+            < AUTO_IDLE_DELAY.as_millis() as u64
+        {
+            return;
+        }
+        let Ok(mut last_draft) = self.last_idle_draft.lock() else {
+            return;
+        };
+        // Focus, mouse and terminal responses also update the idle clock, so
+        // only generate again when the draft itself changed.
+        if last_draft.as_deref() == Some(snapshot.draft.as_str()) {
+            return;
+        }
+        let now = SessionRecord::now_ms();
+        let trigger = AutoTrigger {
+            version: AUTO_TRIGGER_VERSION,
+            session_id: self.record.id.clone(),
+            nonce: now,
+            created_at: now,
+        };
+        if trigger.write().is_ok() {
+            *last_draft = Some(snapshot.draft);
+        }
+    }
+
+    fn inject(&self, text: &str, expected_draft: Option<&str>) -> Result<String> {
+        if let Some(expected) = expected_draft {
+            let current = self
+                .tracker
+                .lock()
+                .map(|tracker| tracker.snapshot().draft)
+                .unwrap_or_default();
+            if current != expected {
+                return Err(AgentWrapperError::Session(
+                    "terminal draft changed; candidate was not injected".into(),
+                ));
+            }
+        }
         let text = sanitize_injection(text, self.bracketed_paste())?;
         let mut writer = self
             .writer
@@ -83,6 +197,10 @@ impl SharedSession {
         if let Ok(mut tracker) = self.tracker.lock() {
             tracker.set_text(&text, now);
         }
+        if let Ok(mut last_draft) = self.last_idle_draft.lock() {
+            *last_draft = Some(text.clone());
+        }
+        self.suppress_idle.store(true, Ordering::Relaxed);
         Ok(if self.bracketed_paste() {
             "bracketed-paste".to_string()
         } else {
@@ -117,6 +235,9 @@ impl SessionHost {
             tracker: Mutex::new(InputTracker::default()),
             bracketed_paste: AtomicBool::new(false),
             writer,
+            auto_cache: Mutex::new(AutoSettingsCache::default()),
+            last_idle_draft: Mutex::new(None),
+            suppress_idle: AtomicBool::new(false),
         });
         let stop = Arc::new(AtomicBool::new(false));
         let thread_state = Arc::clone(&shared);
@@ -176,7 +297,11 @@ fn handle_connection(mut stream: TcpStream, shared: &SharedSession) -> std::io::
                     SessionRequest::Status { .. } => {
                         SessionResponse::status(shared.status(&shared.record))
                     }
-                    SessionRequest::Inject { text, .. } => match shared.inject(&text) {
+                    SessionRequest::Inject {
+                        text,
+                        expected_draft,
+                        ..
+                    } => match shared.inject(&text, expected_draft.as_deref()) {
                         Ok(method) => SessionResponse::method(method),
                         Err(error) => SessionResponse::error(error.to_string()),
                     },

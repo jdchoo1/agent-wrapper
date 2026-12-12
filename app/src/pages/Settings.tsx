@@ -8,6 +8,7 @@ import {
   List,
   Loader2,
   SlidersHorizontal,
+  Trash2,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -31,6 +32,7 @@ import {
   type ModelConfig,
   type ModelReport,
 } from "../lib/api";
+import { useI18n, type Language } from "../lib/i18n";
 import { cn } from "../lib/utils";
 
 const DEFAULT_ENDPOINTS: Record<ModelConfig["provider"], string> = {
@@ -70,6 +72,7 @@ function ModelCombobox({
   onChange: (value: string) => void;
   placeholder: string;
 }) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -101,7 +104,7 @@ function ModelCombobox({
       {options.length > 0 && (
         <button
           type="button"
-          aria-label={open ? "收起模型列表" : "展开模型列表"}
+          aria-label={open ? t("collapseModelList") : t("expandModelList")}
           onClick={() => onOpenChange(!open)}
           className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
@@ -138,10 +141,13 @@ function ModelCombobox({
 export function Settings({
   status,
   onRefresh,
+  onLanguageChange,
 }: {
   status: BootstrapStatus;
   onRefresh: () => void;
+  onLanguageChange: (language: Language) => void;
 }) {
+  const { t } = useI18n();
   const [config, setConfig] = useState<Config>(status.config);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -155,6 +161,8 @@ export function Settings({
   const [showKey, setShowKey] = useState(false);
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [clearOpen, setClearOpen] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [capturingHotkey, setCapturingHotkey] = useState(false);
   const savedConfigRef = useRef<Config>(status.config);
   const configRef = useRef(config);
@@ -242,19 +250,25 @@ export function Settings({
           savedConfigRef.current = applied;
           onRefreshRef.current();
         })
-        .catch((error) => toast.error(`自动保存失败：${error}`));
+        .catch((error) =>
+          toast.error(t("autosaveFailed", { error: String(error) })),
+        );
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
   useEffect(() => {
-    if (!helpOpen) return;
+    if (!helpOpen && !clearOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setHelpOpen(false);
+      if (event.key === "Escape") {
+        setHelpOpen(false);
+        setClearOpen(false);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [helpOpen]);
+  }, [helpOpen, clearOpen]);
 
   const patchConnection = (patch: Partial<ModelConfig>) => {
     setFetchReport(null);
@@ -290,6 +304,11 @@ export function Settings({
     });
   };
 
+  const changeLanguage = (language: Language) => {
+    onLanguageChange(language);
+    patchGeneral({ language });
+  };
+
   const fetchModels = async () => {
     setFetching(true);
     setFetchReport(null);
@@ -299,16 +318,30 @@ export function Settings({
       if (report.reachable) {
         setDiscoveredModels(report.models);
         setModelMenuOpen(report.models.length > 0);
-        toast.success(`已获取 ${report.models.length} 个模型`);
+        toast.success(t("modelsFetched", { count: report.models.length }));
       } else {
         setDiscoveredModels([]);
         setModelMenuOpen(false);
-        toast.error(report.error ?? "获取模型列表失败");
+        toast.error(report.error ?? t("fetchModelsFailed"));
       }
     } catch (error) {
       toast.error(String(error));
     } finally {
       setFetching(false);
+    }
+  };
+
+  const clearCache = async () => {
+    setClearing(true);
+    try {
+      await api.clearCache();
+      setClearOpen(false);
+      toast.success(t("cacheCleared"));
+      onRefreshRef.current();
+    } catch (error) {
+      toast.error(String(error));
+    } finally {
+      setClearing(false);
     }
   };
 
@@ -335,14 +368,14 @@ export function Settings({
   const statusLabel = isOllama
     ? report?.checked
       ? report.reachable
-        ? "已连接"
-        : "未连接"
-      : "未测试"
+        ? t("connected")
+        : t("disconnected")
+      : t("untested")
     : report?.checked
       ? report.reachable
-        ? "已连接"
-        : "连接失败"
-      : "外部 Provider";
+        ? t("connected")
+        : t("connectionFailed")
+      : t("externalProvider");
 
   const modelTone =
     report?.checked && report.reachable
@@ -358,18 +391,18 @@ export function Settings({
           <div>
             <CardTitle className="flex items-center gap-2 text-base">
               <Cpu size={16} className="text-primary" />
-              模型配置
+              {t("modelConfigTitle")}
               <button
                 type="button"
-                title="模型配置说明"
-                aria-label="模型配置说明"
+                title={t("modelConfigHelpTitle")}
+                aria-label={t("modelConfigHelpTitle")}
                 onClick={() => setHelpOpen(true)}
                 className="rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
                 <CircleHelp size={14} />
               </button>
             </CardTitle>
-            <CardDescription>兼容 Ollama 与 OpenAI-compatible API。</CardDescription>
+            <CardDescription>{t("modelConfigDesc")}</CardDescription>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2">
             <Badge tone={statusTone}>{statusLabel}</Badge>
@@ -379,9 +412,7 @@ export function Settings({
               onClick={() => void fetchModels()}
               disabled={fetching}
               title={
-                isOllama
-                  ? "读取 /api/tags 获取本机模型列表"
-                  : "读取 /models 获取外部 Provider 模型列表"
+                isOllama ? t("fetchModelsOllamaTitle") : t("fetchModelsOpenaiTitle")
               }
             >
               {fetching ? (
@@ -389,18 +420,22 @@ export function Settings({
               ) : (
                 <List size={13} />
               )}
-              获取模型列表
+              {t("fetchModels")}
             </Button>
           </div>
         </CardHeader>
         <CardContent className="grid gap-3 px-5 pb-4 pt-2">
           <div className="flex items-center gap-1.5 text-xs">
-            <Badge tone={modelTone}>模型 {config.model.model || "未填写"}</Badge>
+            <Badge tone={modelTone}>
+              {t("modelBadgeLabel", {
+                model: config.model.model || t("notSet"),
+              })}
+            </Badge>
           </div>
 
           <div className="grid gap-3 md:grid-cols-2">
             <label className="grid gap-1.5 text-xs text-muted-foreground">
-              Provider
+              {t("provider")}
               <select
                 value={provider}
                 onChange={(event) =>
@@ -408,12 +443,12 @@ export function Settings({
                 }
                 className="h-9 rounded-md border border-input bg-card px-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/20"
               >
-                <option value="ollama">Ollama（本地 / 自托管）</option>
-                <option value="openai">OpenAI Compatible（外部 Provider）</option>
+                <option value="ollama">{t("providerOllama")}</option>
+                <option value="openai">{t("providerOpenai")}</option>
               </select>
             </label>
             <label className="grid gap-1.5 text-xs text-muted-foreground">
-              模型
+              {t("model")}
               <ModelCombobox
                 value={config.model.model}
                 options={discoveredModels}
@@ -421,7 +456,9 @@ export function Settings({
                 onOpenChange={setModelMenuOpen}
                 onChange={setModel}
                 placeholder={
-                  isOllama ? "例如 qwen3.5:9b" : "例如 gpt-4o-mini / deepseek-chat"
+                  isOllama
+                    ? t("modelPlaceholderOllama")
+                    : t("modelPlaceholderOpenai")
                 }
               />
             </label>
@@ -450,7 +487,7 @@ export function Settings({
                 />
                 <button
                   type="button"
-                  aria-label={showKey ? "隐藏 API Key" : "显示 API Key"}
+                  aria-label={showKey ? t("hideApiKey") : t("showApiKey")}
                   onClick={() => setShowKey((current) => !current)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                 >
@@ -459,7 +496,6 @@ export function Settings({
               </div>
             </label>
           )}
-
         </CardContent>
       </Card>
 
@@ -467,14 +503,16 @@ export function Settings({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <SlidersHorizontal size={16} className="text-primary" />
-            增强设置
+            {t("enhancementSettings")}
           </CardTitle>
-          <CardDescription>候选数量、热键、上下文与启动行为。</CardDescription>
+          <CardDescription>{t("enhancementSettingsDesc")}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 px-5 pb-4 pt-2">
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-3">
             <label className="grid gap-1.5 text-xs text-muted-foreground">
-              <span className="flex h-5 items-center">候选数量 (1-9)</span>
+              <span className="flex h-5 items-center">
+                {t("candidateCountLabel")}
+              </span>
               <Input
                 type="number"
                 min={1}
@@ -486,7 +524,7 @@ export function Settings({
               />
             </label>
             <label className="grid gap-1.5 text-xs text-muted-foreground">
-              <span className="flex h-5 items-center">默认模式</span>
+              <span className="flex h-5 items-center">{t("defaultMode")}</span>
               <select
                 value={config.general.mode}
                 onChange={(event) =>
@@ -494,9 +532,24 @@ export function Settings({
                 }
                 className="h-9 rounded-md border border-input bg-card px-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/20"
               >
-                <option value="dev">开发</option>
-                <option value="image">出图</option>
-                <option value="general">通用</option>
+                <option value="dev">{t("modeDev")}</option>
+                <option value="image">{t("modeImage")}</option>
+                <option value="general">{t("modeGeneral")}</option>
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-xs text-muted-foreground">
+              <span className="flex h-5 items-center">
+                {t("interfaceLanguage")}
+              </span>
+              <select
+                value={config.general.language ?? "zh"}
+                onChange={(event) =>
+                  changeLanguage(event.target.value as Language)
+                }
+                className="h-9 rounded-md border border-input bg-card px-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/20"
+              >
+                <option value="zh">{t("languageZh")}</option>
+                <option value="en">{t("languageEn")}</option>
               </select>
             </label>
           </div>
@@ -508,11 +561,11 @@ export function Settings({
               onRecordingChange={setCapturingHotkey}
               action={
                 <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                  <span>启用</span>
+                  <span>{t("enabled")}</span>
                   <Switch
                     checked={config.hotkey.enabled}
                     onChange={(checked) => patchHotkey({ enabled: checked })}
-                    label="启用全局热键"
+                    label={t("enableHotkey")}
                   />
                 </div>
               }
@@ -522,9 +575,9 @@ export function Settings({
           <div className="grid gap-3 md:grid-cols-2">
             <div className="flex h-full items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
               <div>
-                <p className="text-xs font-medium">读取 Agent 上下文</p>
+                <p className="text-xs font-medium">{t("readAgentContext")}</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                  附带最近对话和仓库状态；外部 Provider 请按需关闭。
+                  {t("readAgentContextDesc")}
                 </p>
               </div>
               <Switch
@@ -532,24 +585,60 @@ export function Settings({
                 onChange={(checked) =>
                   patchGeneral({ include_agent_context: checked })
                 }
-                label="读取 Agent 上下文"
+                label={t("readAgentContext")}
               />
             </div>
 
             <div className="flex h-full items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
               <div>
-                <p className="text-xs font-medium">开机自启</p>
+                <p className="text-xs font-medium">{t("autoStart")}</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                  登录后隐藏启动，热键随时可用。
+                  {t("autoStartDesc")}
                 </p>
               </div>
               <Switch
                 checked={config.general.auto_start}
                 onChange={(checked) => patchGeneral({ auto_start: checked })}
-                label="开机自启"
+                label={t("autoStart")}
               />
             </div>
           </div>
+
+          <div className="grid gap-3">
+            <div className="flex h-full items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+              <div>
+                <p className="text-xs font-medium">{t("autoIdleTitle")}</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                  {t("autoIdleDesc")}
+                </p>
+              </div>
+              <Switch
+                checked={config.general.auto_idle}
+                onChange={(checked) => patchGeneral({ auto_idle: checked })}
+                label={t("autoIdleTitle")}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="rounded-lg">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Trash2 size={16} className="text-primary" />
+            {t("maintenanceTitle")}
+          </CardTitle>
+          <CardDescription>{t("cacheDesc")}</CardDescription>
+        </CardHeader>
+        <CardContent className="px-5 pb-4 pt-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setClearOpen(true)}
+          >
+            <Trash2 size={13} />
+            {t("clearCache")}
+          </Button>
         </CardContent>
       </Card>
 
@@ -561,20 +650,20 @@ export function Settings({
         {saveState === "saving" && (
           <>
             <Loader2 size={11} className="animate-spin" />
-            正在自动保存…
+            {t("saving")}
           </>
         )}
         {saveState === "saved" && (
           <>
             <Check size={11} className="text-emerald-600" />
-            已自动保存
+            {t("saved")}
           </>
         )}
         {saveState === "invalid" && (
-          <span className="text-amber-600">配置不完整，完成后自动保存</span>
+          <span className="text-amber-600">{t("invalidConfig")}</span>
         )}
         {saveState === "error" && (
-          <span className="text-red-500">自动保存失败，修改后重试</span>
+          <span className="text-red-500">{t("autosaveFailedShort")}</span>
         )}
       </div>
 
@@ -595,15 +684,17 @@ export function Settings({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 id="model-help-title" className="text-sm font-semibold">
-                  模型配置说明
+                  {t("modelConfigHelpTitle")}
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  当前 Provider：{isOllama ? "Ollama" : "OpenAI Compatible"}
+                  {t("currentProvider", {
+                    provider: isOllama ? "Ollama" : "OpenAI Compatible",
+                  })}
                 </p>
               </div>
               <button
                 type="button"
-                aria-label="关闭"
+                aria-label={t("close")}
                 onClick={() => setHelpOpen(false)}
                 className="rounded p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
@@ -614,32 +705,93 @@ export function Settings({
             <div className="mt-4 grid gap-2 text-xs leading-relaxed text-muted-foreground">
               {isOllama ? (
                 <>
-                  <p>本地 Ollama 不需要 API Key。</p>
+                  <p>{t("ollamaNoKey")}</p>
                   <p>
-                    模型不存在时执行：
+                    {t("ollamaPullBefore")}
                     <code className="ml-1 rounded bg-secondary px-1">
-                      ollama pull {config.model.model || "模型名"}
+                      ollama pull {config.model.model || t("ollamaPullModel")}
                     </code>
                   </p>
-                  <p>点击「获取模型列表」可读取本机模型并直接选择。</p>
+                  <p>{t("ollamaFetchHint")}</p>
                 </>
               ) : (
                 <>
-                  <p>
-                    Base URL 通常以{" "}
-                    <code className="rounded bg-secondary px-1">/v1</code> 结尾。
-                  </p>
-                  <p>
-                    API Key 只保存在本地 config.toml（Unix 权限 0600），不会写入日志。
-                  </p>
-                  <p>如果 Provider 不提供 /models，可以直接手动输入模型名。</p>
+                  <p>{t("openaiBaseUrl")}</p>
+                  <p>{t("openaiKeyHint")}</p>
+                  <p>{t("openaiNoModels")}</p>
                 </>
               )}
             </div>
 
             <div className="mt-5 flex justify-end">
               <Button size="sm" onClick={() => setHelpOpen(false)}>
-                知道了
+                {t("gotIt")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {clearOpen && (
+        <div
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !clearing) {
+              setClearOpen(false);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clear-cache-title"
+            className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-500">
+                <Trash2 size={18} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 id="clear-cache-title" className="text-sm font-semibold">
+                  {t("clearCacheConfirmTitle")}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {t("clearCacheConfirmBody")}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={t("close")}
+                disabled={clearing}
+                onClick={() => setClearOpen(false)}
+                className="rounded p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={clearing}
+                onClick={() => setClearOpen(false)}
+              >
+                {t("cancel")}
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={clearing}
+                onClick={() => void clearCache()}
+              >
+                {clearing ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <Trash2 size={12} />
+                )}
+                {t("clear")}
               </Button>
             </div>
           </div>

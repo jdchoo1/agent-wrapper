@@ -2,7 +2,6 @@ import {
   AlertTriangle,
   Check,
   Code2,
-  Copy,
   Cpu,
   FileText,
   Image as ImageIcon,
@@ -32,6 +31,7 @@ import {
 import { Textarea } from "../components/ui/textarea";
 import {
   api,
+  type AutoTriggerInfo,
   type BootstrapStatus,
   type Candidate,
   type EnhanceMode,
@@ -39,33 +39,8 @@ import {
   type QuickSession,
 } from "../lib/api";
 import { formatHotkey } from "../lib/hotkey";
+import { useI18n } from "../lib/i18n";
 import { cn } from "../lib/utils";
-
-const MODES: {
-  id: EnhanceMode;
-  label: string;
-  hint: string;
-  icon: ReactNode;
-}[] = [
-  {
-    id: "dev",
-    label: "开发",
-    hint: "系统开发 / 代码 / 架构",
-    icon: <Code2 size={16} />,
-  },
-  {
-    id: "image",
-    label: "出图",
-    hint: "电商主图 / 场景 / 海报",
-    icon: <ImageIcon size={16} />,
-  },
-  {
-    id: "general",
-    label: "通用",
-    hint: "通用结构化提示词",
-    icon: <MessageSquareText size={16} />,
-  },
-];
 
 function StatCard({
   title,
@@ -113,6 +88,7 @@ export function Picker({
   status: BootstrapStatus;
   quick: (QuickEnhancePayload & { nonce: number }) | null;
 }) {
+  const { t } = useI18n();
   const [draft, setDraft] = useState("");
   const [mode, setMode] = useState<EnhanceMode>(status.config.general.mode);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -120,38 +96,88 @@ export function Picker({
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [contextInfo, setContextInfo] = useState<{
+    text: string | null;
+  } | null>(null);
+  const [contextOpen, setContextOpen] = useState(true);
   const [activeSession, setActiveSession] = useState<QuickSession | null>(null);
   const lastNonce = useRef(0);
   const cardsRef = useRef<HTMLDivElement | null>(null);
   const nextRequestId = useRef(0);
   const activeRequest = useRef<number | null>(null);
+  const generatedAutoRef = useRef<AutoTriggerInfo | null>(null);
+  const generatedDraftRef = useRef("");
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const lastInjectedRef = useRef<string | null>(null);
+
+  const modes: { id: EnhanceMode; label: string; hint: string; icon: ReactNode }[] = [
+    {
+      id: "dev",
+      label: t("modeDev"),
+      hint: t("modeDevHint"),
+      icon: <Code2 size={16} />,
+    },
+    {
+      id: "image",
+      label: t("modeImage"),
+      hint: t("modeImageHint"),
+      icon: <ImageIcon size={16} />,
+    },
+    {
+      id: "general",
+      label: t("modeGeneral"),
+      hint: t("modeGeneralHint"),
+      icon: <MessageSquareText size={16} />,
+    },
+  ];
 
   const count = status.config.general.candidate_count;
-  const activeMode = MODES.find((item) => item.id === mode) ?? MODES[0];
+  const activeMode = modes.find((item) => item.id === mode) ?? modes[0];
 
   const generate = async (
     text: string,
     nextMode = mode,
     sessionId = activeSession?.id ?? null,
+    auto: AutoTriggerInfo | null = null,
   ) => {
     if (!text.trim()) {
-      toast.error("请先输入草稿");
+      toast.error(t("emptyDraft"));
       return;
     }
     if (busy) {
-      toast.info("正在生成，请稍候");
+      toast.info(t("generatingPleaseWait"));
       return;
     }
     const requestId = ++nextRequestId.current;
     activeRequest.current = requestId;
+    generatedAutoRef.current = auto;
+    generatedDraftRef.current = text;
     setBusy(true);
     setElapsed(0);
     setError(null);
+    setContextInfo(null);
     setCandidates([]);
     setSelected(0);
     try {
-      const list = await api.enhance(text, nextMode, sessionId, requestId);
+      const result = await api.enhance(text, nextMode, sessionId, requestId);
       if (activeRequest.current !== requestId) return;
+      // Tolerate a dev backend that still returns the old array response.
+      const list = Array.isArray(result) ? result : result.candidates;
+      setContextInfo({ text: Array.isArray(result) ? null : result.context });
+      setContextOpen(true);
+      if (auto && sessionId) {
+        try {
+          const current = await api.sessionDraft(sessionId);
+          if (!current.available || current.draft !== text) {
+            toast.warning(t("autoDraftChanged"));
+            return;
+          }
+        } catch (reason) {
+          toast.error(String(reason));
+          return;
+        }
+      }
       setCandidates(list);
       setSelected(0);
       window.setTimeout(
@@ -159,13 +185,15 @@ export function Picker({
         50,
       );
       if (list.length === 0) {
-        toast.error("模型没有返回候选");
+        toast.error(t("noCandidates"));
       } else if (list.length < count) {
-        toast.warning(`模型只返回了 ${list.length}/${count} 个候选`);
+        toast.warning(
+          t("partialCandidates", { returned: list.length, expected: count }),
+        );
       } else {
-        toast.success(`已生成 ${list.length} 个候选`, {
+        toast.success(t("generatedCandidates", { count: list.length }), {
           action: {
-            label: "查看候选",
+            label: t("viewCandidates"),
             onClick: () =>
               cardsRef.current?.scrollIntoView({
                 behavior: "smooth",
@@ -196,7 +224,7 @@ export function Picker({
     setCandidates([]);
     setSelected(0);
     setError(null);
-    toast.info("已停止生成");
+    toast.info(t("stopped"));
   };
 
   useEffect(() => {
@@ -211,8 +239,19 @@ export function Picker({
   useEffect(() => {
     if (!quick || quick.nonce === lastNonce.current) return;
     lastNonce.current = quick.nonce;
+
+    // Never auto-enhance the candidate we just injected; it is already the
+    // enhanced result. A manual hotkey (auto == null) may still re-enhance it.
+    if (
+      quick.auto &&
+      quick.source === "terminal" &&
+      quick.text === lastInjectedRef.current
+    ) {
+      return;
+    }
+
     if (busy) {
-      toast.info("正在生成，请稍候再试");
+      toast.info(t("quickBusy"));
       return;
     }
     setActiveSession(quick.session ?? null);
@@ -220,33 +259,97 @@ export function Picker({
     setCandidates([]);
     if (quick.text.trim()) {
       if (quick.session) {
-        toast.info(`已从 ${quick.session.agent} · ${quick.session.project} 读取草稿`);
+        toast.info(
+          t("readFromTerminal", {
+            agent: quick.session.agent,
+            project: quick.session.project,
+          }),
+        );
       } else {
-        toast.info("已从剪贴板读取草稿");
+        toast.info(t("readFromClipboard"));
       }
-      void generate(quick.text, mode, quick.session?.id ?? null);
+      void generate(
+        quick.text,
+        mode,
+        quick.session?.id ?? null,
+        quick.auto ?? null,
+      );
     } else {
-      toast.warning("没有可用的草稿：请在终端输入，或先复制内容");
+      toast.warning(t("noDraft"));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quick]);
 
+  useEffect(() => {
+    if (!activeSession) return;
+    const sessionId = activeSession.id;
+    let cancelled = false;
+    let syncing = false;
+
+    const sync = async () => {
+      if (syncing) return;
+      syncing = true;
+      try {
+        const current = await api.sessionDraft(sessionId);
+        if (cancelled || !current.available || current.draft === draftRef.current) {
+          return;
+        }
+        // The textarea is read-only while a session is attached, so the
+        // terminal is always the source of truth here.
+        setDraft(current.draft);
+        if (current.draft !== generatedDraftRef.current) {
+          const requestId = activeRequest.current;
+          if (requestId !== null) {
+            activeRequest.current = null;
+            void api.cancelEnhance(requestId).catch(() => undefined);
+            setBusy(false);
+            setElapsed(0);
+          }
+          setCandidates([]);
+          setSelected(0);
+          setContextInfo(null);
+          generatedAutoRef.current = null;
+          generatedDraftRef.current = "";
+          toast.info(t("terminalDraftChanged"));
+        }
+      } catch {
+        // A closing session is expected to fail transiently.
+      } finally {
+        syncing = false;
+      }
+    };
+
+    const timer = window.setInterval(() => void sync(), 1000);
+    void sync();
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSession, t]);
+
   const useCandidate = async (candidate: Candidate) => {
     if (activeSession) {
+      const expectedDraft = generatedDraftRef.current || null;
       try {
-        await api.injectCandidate(activeSession.id, candidate.content);
-        toast.success(`已回填到 ${activeSession.agent}，检查后按 Enter 发送`);
+        await api.injectCandidate(
+          activeSession.id,
+          candidate.content,
+          expectedDraft,
+        );
+        lastInjectedRef.current = candidate.content;
+        toast.success(t("injected", { agent: activeSession.agent }));
         await api.hideMain();
       } catch (reason) {
         await api.copyToClipboard(candidate.content).catch(() => undefined);
-        toast.error(`回填失败，已复制到剪贴板：${reason}`);
+        toast.error(t("injectFailed", { error: String(reason) }));
       }
       return;
     }
 
     try {
       await api.copyToClipboard(candidate.content);
-      toast.success("已复制，回到输入框粘贴后发送");
+      toast.success(t("copiedToPaste"));
       await api.hideMain();
     } catch (reason) {
       toast.error(String(reason));
@@ -291,11 +394,11 @@ export function Picker({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [candidates, selected]);
+  }, [candidates, selected, t]);
 
   const hotkeyLabel = status.config.hotkey.enabled
     ? formatHotkey(status.config.hotkey.enhance)
-    : "已禁用";
+    : t("hotkeyDisabled");
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-3 pb-4">
@@ -305,54 +408,56 @@ export function Picker({
           <div className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-amber-700 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
             <AlertTriangle size={16} className="shrink-0 text-amber-500" />
             <span className="min-w-0 flex-1 truncate text-sm" title={status.model.error ?? ""}>
-              无法连接 {status.model.endpoint}
-              {status.model.error ? `：${status.model.error}` : ""}
+              {t("connectFailed", { endpoint: status.model.endpoint })}
+              {status.model.error ? `: ${status.model.error}` : ""}
             </span>
-            <span className="shrink-0 text-[11px]">点击右上角状态重试</span>
+            <span className="shrink-0 text-[11px]">{t("retryStatus")}</span>
           </div>
         )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard
-          title="模型 Provider"
+          title={t("modelProvider")}
           value={status.model.model}
           label={
             status.model.provider === "ollama"
               ? status.model.checked
                 ? status.model.reachable
                   ? status.model.model_present
-                    ? "Ollama · 已连接"
-                    : "Ollama · 模型未安装"
-                  : "Ollama · 未连接"
-                : "Ollama"
-              : `${status.model.provider_label} · 外部`
+                    ? t("ollamaConnectedLabel")
+                    : t("ollamaModelMissingLabel")
+                  : t("ollamaDisconnectedLabel")
+                : t("ollamaLabel")
+              : t("externalProviderLabel", {
+                  provider: status.model.provider_label,
+                })
           }
           icon={<Cpu size={15} />}
           tone="blue"
         />
         <StatCard
-          title="候选数量"
-          value={`${count} 个`}
-          label="每次生成"
+          title={t("candidateCount")}
+          value={t("candidateCountValue", { count })}
+          label={t("perGeneration")}
           icon={<Layers size={15} />}
           tone="violet"
         />
         <StatCard
-          title="当前模式"
+          title={t("currentMode")}
           value={activeMode.label}
           label={activeMode.hint}
           icon={<SlidersHorizontal size={15} />}
           tone="emerald"
         />
         <StatCard
-          title="全局热键"
+          title={t("globalHotkey")}
           value={hotkeyLabel}
           label={
             !status.config.hotkey.enabled
-              ? "热键已关闭"
+              ? t("hotkeyOff")
               : status.hotkey_active
-                ? "已启用"
-                : "未生效"
+                ? t("hotkeyOn")
+                : t("hotkeyInactive")
           }
           icon={<Keyboard size={15} />}
           tone="amber"
@@ -360,7 +465,7 @@ export function Picker({
       </div>
 
       <div className="flex flex-wrap items-center gap-1 border-b border-border pb-3">
-        {MODES.map((item) => (
+        {modes.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -383,12 +488,16 @@ export function Picker({
         ))}
         <Button
           className="ml-auto h-9 gap-1.5"
-          variant={busy ? "outline" : "default"}
-          title={busy ? "停止当前生成" : undefined}
-          onClick={() => (busy ? stopGeneration() : void generate(draft))}
+          disabled={busy}
+          title={busy ? t("generatingButton") : undefined}
+          onClick={() => void generate(draft)}
         >
-          {busy ? <Square size={13} /> : <Wand2 size={14} />}
-          {busy ? "停止生成" : `生成方案`}
+          {busy ? (
+            <Loader2 size={14} className="animate-spin" />
+          ) : (
+            <Wand2 size={14} />
+          )}
+          {busy ? t("generatingButton") : t("generateCandidates")}
         </Button>
       </div>
 
@@ -397,37 +506,47 @@ export function Picker({
           <div className="min-w-0">
             <CardTitle className="flex items-center gap-2">
               <FileText size={16} className="text-primary" />
-              输入草稿
+              {t("draftTitle")}
             </CardTitle>
-            <CardDescription>
-              {activeSession
-                ? `已连接 ${activeSession.agent} · ${activeSession.project}；热键直接读取终端里的草稿。`
-                : "热键优先读取通过 aw 启动的终端会话；没有会话时读取剪贴板。"}
-            </CardDescription>
+            {activeSession && (
+              <CardDescription>
+                {t("draftDescTerminal", {
+                  agent: activeSession.agent,
+                  project: activeSession.project,
+                })}
+              </CardDescription>
+            )}
           </div>
           <Badge
             tone={activeSession ? "success" : "primary"}
             className="shrink-0"
           >
-            {activeSession ? `终端 · ${activeSession.agent}` : "模型生成"}
+            {activeSession
+              ? t("terminalBadge", { agent: activeSession.agent })
+              : t("modelBadge")}
           </Badge>
         </CardHeader>
         <CardContent className="px-5 pb-4 pt-2">
           <Textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="输入口语化草稿，例如：帮我加一个登录接口，要有错误处理和测试"
-            className="min-h-[110px]"
+            readOnly={Boolean(activeSession)}
+            placeholder={t("draftPlaceholder")}
+            className={
+              activeSession ? "min-h-[110px] bg-secondary/40" : "min-h-[110px]"
+            }
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              按
+              {t("pressHotkeyBefore")}
               <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-sans text-[10px] text-foreground">
                 {hotkeyLabel}
               </kbd>
-              读取终端输入；没有终端会话时读取剪贴板
+              {t("pressHotkeyAfter")}
             </span>
-            <span className="tabular-nums">{draft.length} 字符</span>
+            <span className="tabular-nums">
+              {t("charCount", { count: draft.length })}
+            </span>
           </div>
 
           {busy && (
@@ -439,7 +558,10 @@ export function Picker({
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="flex items-center gap-2 font-medium">
                   <Loader2 size={14} className="animate-spin text-primary" />
-                  正在用 {status.model.model} 生成 {count} 个候选…
+                  {t("generatingWith", {
+                    model: status.model.model,
+                    count,
+                  })}
                 </span>
                 <span className="tabular-nums text-muted-foreground">{elapsed}s</span>
               </div>
@@ -448,26 +570,26 @@ export function Picker({
               </div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] text-muted-foreground">
-                  模型生成通常需要 20–30 秒；生成期间界面可以正常操作。
+                  {t("generationHint")}
                 </p>
                 <div className="flex items-center gap-1.5">
                   <Button
-                    variant="outline"
+                    variant="danger"
                     size="sm"
-                    title="立即停止当前生成"
+                    title={t("stopNowTitle")}
                     onClick={stopGeneration}
                   >
                     <Square size={12} />
-                    停止
+                    {t("stop")}
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    title="隐藏窗口，生成完成后发送系统通知"
+                    title={t("backgroundHint")}
                     onClick={() => void api.hideMain()}
                   >
                     <Minimize2 size={12} />
-                    后台生成
+                    {t("runInBackground")}
                   </Button>
                 </div>
               </div>
@@ -482,20 +604,60 @@ export function Picker({
         </CardContent>
       </Card>
 
+      {contextInfo && (
+        <Card className="rounded-lg">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-6 pb-5 pt-5">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <FileText size={16} className="text-primary" />
+                {t("contextTitle")}
+              </CardTitle>
+              <CardDescription>{t("contextDesc")}</CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge tone={contextInfo.text ? "success" : "neutral"}>
+                {contextInfo.text
+                  ? t("contextUsed")
+                  : status.config.general.include_agent_context
+                    ? t("contextNone")
+                    : t("contextDisabled")}
+              </Badge>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setContextOpen((open) => !open)}
+              >
+                {contextOpen ? t("contextHide") : t("contextShow")}
+              </Button>
+            </div>
+          </CardHeader>
+          {contextOpen && (
+            <CardContent className="px-6 pb-5 pt-0">
+              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-secondary/60 p-2.5 font-mono text-[11px] leading-relaxed">
+                {contextInfo.text ??
+                  (status.config.general.include_agent_context
+                    ? t("contextNoneDetail")
+                    : t("contextDisabledDetail"))}
+              </pre>
+            </CardContent>
+          )}
+        </Card>
+      )}
+
       <Card className="flex min-h-[220px] flex-col rounded-lg">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2">
             <ListChecks size={16} className="text-primary" />
-            候选方案
+            {t("candidatesTitle")}
             {candidates.length > 0 && (
               <span className="text-xs font-normal text-muted-foreground">
-                {candidates.length} 个
+                {t("candidatesCount", { count: candidates.length })}
               </span>
             )}
           </CardTitle>
           {candidates.length > 0 && (
             <span className="text-[11px] text-muted-foreground">
-              1-9 直接使用 · ↑↓ 选择 · Enter 使用 · Esc 清空
+              {t("candidateKeys")}
             </span>
           )}
         </CardHeader>
@@ -508,13 +670,13 @@ export function Picker({
                 ) : (
                   <Sparkles size={22} className="text-primary" />
                 )}
-                <p>{busy ? "正在生成候选…" : "在终端输入草稿后按热键，或在上方输入草稿。"}</p>
+                <p>{busy ? t("generatingCandidates") : t("emptyHint")}</p>
                 <p className="text-[11px]">
                   {busy
-                    ? "模型生成需要一些时间，请稍候。"
+                    ? t("waitHint")
                     : activeSession
-                      ? "选择后会回填到终端，不会自动发送。"
-                      : "选择后只写入剪贴板，不会自动发送。"}
+                      ? t("selectTerminalHint")
+                      : t("selectClipboardHint")}
                 </p>
               </div>
             ) : (
@@ -539,37 +701,22 @@ export function Picker({
                           {candidate.label}
                         </span>
                       </div>
-                      <div className="flex shrink-0 gap-1.5">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            void api.copyToClipboard(candidate.content).then(() => {
-                              toast.success("已复制");
-                            });
-                          }}
-                        >
-                          <Copy size={12} />
-                          复制
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant={selected === index ? "default" : "outline"}
-                          title={
-                            activeSession
-                              ? "回填该方案到终端输入框"
-                              : "复制该方案并返回输入框"
-                          }
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            void useCandidate(candidate);
-                          }}
-                        >
-                          <Check size={12} />
-                          使用
-                        </Button>
-                      </div>
+                      <Button
+                        size="sm"
+                        variant={selected === index ? "default" : "outline"}
+                        title={
+                          activeSession
+                            ? t("useTerminalTitle")
+                            : t("useClipboardTitle")
+                        }
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          void useCandidate(candidate);
+                        }}
+                      >
+                        <Check size={12} />
+                        {t("use")}
+                      </Button>
                     </div>
                     <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-secondary/60 p-2.5 font-mono text-[11px] leading-relaxed">
                       {candidate.content}

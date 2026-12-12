@@ -136,9 +136,16 @@ impl SessionRecord {
     }
 
     pub fn inject(&self, text: &str) -> Result<String> {
+        self.inject_guarded(text, None)
+    }
+
+    /// Inject a candidate, optionally refusing when the terminal draft no
+    /// longer matches the draft the candidate was generated from.
+    pub fn inject_guarded(&self, text: &str, expected_draft: Option<&str>) -> Result<String> {
         let response = self.request(SessionRequest::Inject {
             token: self.token.clone(),
             text: text.to_string(),
+            expected_draft: expected_draft.map(str::to_string),
         })?;
         response
             .method
@@ -189,11 +196,92 @@ impl SessionRecord {
     }
 }
 
+pub const AUTO_TRIGGER_VERSION: u32 = 1;
+pub const AUTO_TRIGGER_MAX_AGE_MS: u64 = 30_000;
+
+/// Local request written by `aw` when a typing pause suggests generating
+/// candidates. The app polls this directory, so it never needs a public port.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AutoTrigger {
+    pub version: u32,
+    pub session_id: String,
+    pub nonce: u64,
+    pub created_at: u64,
+}
+
+impl AutoTrigger {
+    pub fn dir() -> Result<PathBuf> {
+        let dir = Config::data_dir()?.join("auto");
+        std::fs::create_dir_all(&dir).map_err(|error| AgentWrapperError::io(&dir, error))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
+        }
+        Ok(dir)
+    }
+
+    pub fn write(&self) -> Result<PathBuf> {
+        let dir = Self::dir()?;
+        let path = dir.join(format!("{}-{}.json", self.session_id, self.nonce));
+        let contents = serde_json::to_vec(self)
+            .map_err(|error| AgentWrapperError::Session(error.to_string()))?;
+        atomic_write(&path, &contents)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+        }
+        Ok(path)
+    }
+
+    /// Read and remove pending requests, dropping stale or malformed files.
+    pub fn take_pending() -> Result<Vec<Self>> {
+        let dir = Self::dir()?;
+        let now = SessionRecord::now_ms();
+        let mut triggers = Vec::new();
+        let entries = match std::fs::read_dir(&dir) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(triggers),
+            Err(error) => return Err(AgentWrapperError::io(&dir, error)),
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|value| value.to_str()) != Some("json") {
+                continue;
+            }
+            let contents = std::fs::read_to_string(&path).ok();
+            let _ = std::fs::remove_file(&path);
+            let Some(contents) = contents else {
+                continue;
+            };
+            let Ok(trigger) = serde_json::from_str::<Self>(&contents) else {
+                continue;
+            };
+            if trigger.version != AUTO_TRIGGER_VERSION
+                || now.saturating_sub(trigger.created_at) > AUTO_TRIGGER_MAX_AGE_MS
+            {
+                continue;
+            }
+            triggers.push(trigger);
+        }
+        triggers.sort_by_key(|trigger| trigger.created_at);
+        Ok(triggers)
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "cmd", rename_all = "snake_case")]
 pub enum SessionRequest {
-    Status { token: String },
-    Inject { token: String, text: String },
+    Status {
+        token: String,
+    },
+    Inject {
+        token: String,
+        text: String,
+        #[serde(default)]
+        expected_draft: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -284,6 +372,27 @@ mod tests {
         let response: SessionResponse = serde_json::from_str(&json).unwrap();
         assert!(response.ok);
         assert_eq!(response.status.unwrap().draft, "hello");
+    }
+
+    #[test]
+    fn auto_trigger_requests_roundtrip() {
+        let trigger = AutoTrigger {
+            version: AUTO_TRIGGER_VERSION,
+            session_id: "abc".into(),
+            nonce: 42,
+            created_at: 123,
+        };
+        let encoded = serde_json::to_string(&trigger).unwrap();
+        let decoded: AutoTrigger = serde_json::from_str(&encoded).unwrap();
+        assert_eq!(decoded.nonce, 42);
+
+        let inject = serde_json::to_value(SessionRequest::Inject {
+            token: "t".into(),
+            text: "candidate".into(),
+            expected_draft: Some("draft".into()),
+        })
+        .unwrap();
+        assert_eq!(inject["expected_draft"], "draft");
     }
 
     #[test]
