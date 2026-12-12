@@ -69,6 +69,16 @@
     applyLanguage(current());
   }
 
+
+  function setupAnnouncement() {
+    const bar = document.querySelector("[data-announcement]");
+    const button = document.querySelector("[data-announcement-close]");
+    if (!bar || !button) return;
+    button.addEventListener("click", () => {
+      bar.hidden = true;
+    });
+  }
+
   function setupMenu() {
     const button = document.querySelector("[data-menu-toggle]");
     const links = document.querySelector(".nav-links");
@@ -171,6 +181,7 @@
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       setupLanguage();
+      setupAnnouncement();
       setupMenu();
       setupCopy();
       setupReveal();
@@ -180,6 +191,7 @@
     });
   } else {
     setupLanguage();
+    setupAnnouncement();
     setupMenu();
     setupCopy();
     setupReveal();
