@@ -2,7 +2,9 @@ name: Deploy site
 
 on:
   push:
-    branches: [dev, main]
+    # The github-pages environment permits main only. Deploying from dev is
+    # rejected by the environment protection rule, so keep dev pushes out.
+    branches: [main]
     paths:
       - "docs/**"
       - ".github/workflows/pages.yml"
@@ -23,11 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-        with:
-          # Enables Pages with the GitHub Actions source on the first run.
-          # If the repository policy prevents this, enable Pages once in
-          # Settings -> Pages -> Source: GitHub Actions.
-          enablement: true
+        # Pages must be enabled once in Settings -> Pages -> Source: GitHub
+        # Actions. The workflow token cannot create the Pages site itself.
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
