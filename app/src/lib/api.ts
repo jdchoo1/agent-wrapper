@@ -38,6 +38,11 @@ export interface Candidate {
   content: string;
 }
 
+export interface EnhanceResult {
+  candidates: Candidate[];
+  context: string | null;
+}
+
 export interface ModelReport {
   provider: ModelProvider;
   provider_label: string;
@@ -88,7 +93,7 @@ export const api = {
     sessionId: string | null,
     requestId: number,
   ) =>
-    invoke<Candidate[]>("enhance_draft", {
+    invoke<EnhanceResult>("enhance_draft", {
       draft,
       mode,
       sessionId,

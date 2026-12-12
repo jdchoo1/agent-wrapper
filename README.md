@@ -49,8 +49,8 @@ hands, and never sends a prompt for you.
   interfaces.
 - **Ollama and OpenAI-compatible providers**, with model discovery, an optional
   API key, and URL normalization.
-- **Agent context** from Claude Code transcripts plus project/git state, with a
-  privacy switch for external providers.
+- **Context association** from Claude Code transcripts plus project/git state,
+  with a privacy switch and an in-app view of the exact context sent.
 - **Autosaving settings**, a global hotkey recorder, tray residency, optional
   autostart, progress state, system notifications, and direct cancellation of
   in-flight generation.
@@ -189,9 +189,10 @@ privacy notes are in [docs/USAGE.md](docs/USAGE.md).
 
 - With `aw`, the current draft is sent to your configured model only when you
   trigger enhancement.
-- **Read agent context** adds recent conversation text and git state. Claude
+- **Context association** adds recent conversation text and git state. Claude
   Code gets its matching transcript; other agents currently get project-level
-  context.
+  context. After each generation the app shows the exact context that was sent
+  to the model.
 - Context is optional. Disable it before using an external provider if your code
   or conversation must not leave the machine.
 - API keys stay in a local `0600` config file, are never logged, and are never

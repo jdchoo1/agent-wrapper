@@ -4,6 +4,9 @@
 
 ### Added
 
+- Added an in-app **Context used** panel that shows the exact session and
+  project context sent to the model. The existing context toggle is now labelled
+  **Context association**.
 - Restored the **Clear cache** action in Settings. It removes local history,
   cached library/templates data and pending auto-enhancement requests, and
   resets `config.toml` to defaults.

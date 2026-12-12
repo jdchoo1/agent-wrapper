@@ -171,8 +171,9 @@ enhance = "CmdOrCtrl+Shift+Space"
 ## 上下文与隐私
 
 - 使用 `aw` 时，只有按下热键才会把当前草稿发送给你配置的模型。
-- **读取 Agent 上下文** 会附带最近对话和 git 状态。Claude Code 使用匹配的
-  transcript；其他 Agent 目前只有项目级上下文。
+- **上下文联想** 会附带最近对话和 git 状态。Claude Code 使用匹配的
+  transcript；其他 Agent 目前只有项目级上下文。每次生成后，App 会显示实际
+  发送给模型的上下文内容。
 - 上下文可以关闭。使用外部 Provider 前，如果代码或对话不能离开本机，请关闭该开关。
 - API Key 只保存在本地 `0600` 配置文件，不写入日志，也不会作为 Agent 上下文
   发送给模型。
