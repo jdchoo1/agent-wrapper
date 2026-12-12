@@ -1,5 +1,5 @@
 use crate::config::{Config, EnhanceMode};
-use crate::error::{PromptFilterError, Result};
+use crate::error::{AgentWrapperError, Result};
 use crate::meta_prompt::{build_system_prompt, build_user_prompt};
 use crate::model::{ChatMessage, ChatOptions, ModelClient};
 use serde::{Deserialize, Serialize};
@@ -17,15 +17,25 @@ pub fn enhance(
     mode: EnhanceMode,
     draft: &str,
 ) -> Result<Vec<Candidate>> {
+    enhance_with_context(client, config, mode, draft, None)
+}
+
+pub fn enhance_with_context(
+    client: &ModelClient,
+    config: &Config,
+    mode: EnhanceMode,
+    draft: &str,
+    context: Option<&str>,
+) -> Result<Vec<Candidate>> {
     if draft.trim().is_empty() {
-        return Err(PromptFilterError::InvalidInput(
+        return Err(AgentWrapperError::InvalidInput(
             "draft must not be empty".into(),
         ));
     }
 
     let count = config.general.candidate_count.clamp(1, 9);
     let system = build_system_prompt(mode, count);
-    let user = build_user_prompt(draft, None);
+    let user = build_user_prompt(draft, context);
     let max_tokens = (600 + count as u32 * 1200).min(8000);
     let response = client.chat_messages(
         &[
@@ -41,7 +51,7 @@ pub fn enhance(
 
     let candidates = parse_candidates(&response, count)?;
     if candidates.is_empty() {
-        return Err(PromptFilterError::NoCandidates);
+        return Err(AgentWrapperError::NoCandidates);
     }
     Ok(candidates)
 }
@@ -89,7 +99,7 @@ pub fn parse_candidates(content: &str, count: usize) -> Result<Vec<Candidate>> {
         return Ok(fallback.into_iter().take(count).collect());
     }
 
-    Err(PromptFilterError::Other(
+    Err(AgentWrapperError::Other(
         "model did not return candidates in a supported format".into(),
     ))
 }

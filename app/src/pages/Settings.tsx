@@ -469,12 +469,12 @@ export function Settings({
             <SlidersHorizontal size={16} className="text-primary" />
             增强设置
           </CardTitle>
-          <CardDescription>决定候选数量、默认模式和全局热键。</CardDescription>
+          <CardDescription>候选数量、热键、上下文与启动行为。</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 px-5 pb-4 pt-2">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 md:grid-cols-2">
             <label className="grid gap-1.5 text-xs text-muted-foreground">
-              候选数量 (1-9)
+              <span className="flex h-5 items-center">候选数量 (1-9)</span>
               <Input
                 type="number"
                 min={1}
@@ -486,7 +486,7 @@ export function Settings({
               />
             </label>
             <label className="grid gap-1.5 text-xs text-muted-foreground">
-              默认模式
+              <span className="flex h-5 items-center">默认模式</span>
               <select
                 value={config.general.mode}
                 onChange={(event) =>
@@ -501,38 +501,54 @@ export function Settings({
             </label>
           </div>
 
-          <HotkeyRecorder
-            value={config.hotkey.enhance}
-            onChange={(enhance) => patchHotkey({ enhance })}
-            onRecordingChange={setCapturingHotkey}
-          />
-
-          <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
-            <div>
-              <p className="text-xs font-medium">启用全局热键</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                复制草稿后按热键，直接生成候选。
-              </p>
-            </div>
-            <Switch
-              checked={config.hotkey.enabled}
-              onChange={(checked) => patchHotkey({ enabled: checked })}
-              label="启用全局热键"
+          <div className="rounded-lg border border-border p-3">
+            <HotkeyRecorder
+              value={config.hotkey.enhance}
+              onChange={(enhance) => patchHotkey({ enhance })}
+              onRecordingChange={setCapturingHotkey}
+              action={
+                <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                  <span>启用</span>
+                  <Switch
+                    checked={config.hotkey.enabled}
+                    onChange={(checked) => patchHotkey({ enabled: checked })}
+                    label="启用全局热键"
+                  />
+                </div>
+              }
             />
           </div>
 
-          <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
-            <div>
-              <p className="text-xs font-medium">开机自启</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                登录后隐藏启动，热键随时可用。
-              </p>
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="flex h-full items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+              <div>
+                <p className="text-xs font-medium">读取 Agent 上下文</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                  附带最近对话和仓库状态；外部 Provider 请按需关闭。
+                </p>
+              </div>
+              <Switch
+                checked={config.general.include_agent_context}
+                onChange={(checked) =>
+                  patchGeneral({ include_agent_context: checked })
+                }
+                label="读取 Agent 上下文"
+              />
             </div>
-            <Switch
-              checked={config.general.auto_start}
-              onChange={(checked) => patchGeneral({ auto_start: checked })}
-              label="开机自启"
-            />
+
+            <div className="flex h-full items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+              <div>
+                <p className="text-xs font-medium">开机自启</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                  登录后隐藏启动，热键随时可用。
+                </p>
+              </div>
+              <Switch
+                checked={config.general.auto_start}
+                onChange={(checked) => patchGeneral({ auto_start: checked })}
+                label="开机自启"
+              />
+            </div>
           </div>
         </CardContent>
       </Card>

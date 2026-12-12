@@ -1,0 +1,182 @@
+# Usage
+
+agent-wrapper turns a rough draft into several structured prompt candidates
+before the draft reaches an AI agent. There are two ways to use it:
+
+1. **Terminal integration** with `aw`: read the current input line of a terminal
+   agent and fill the selected candidate back into that input.
+2. **Clipboard mode**: copy a draft, press the global hotkey, and choose a
+   candidate to copy back to the clipboard.
+
+The clipboard flow works with any application. The terminal flow requires
+starting the agent through `aw`.
+
+## Install
+
+### Prebuilt app
+
+Download the installer for your platform from
+[GitHub Releases](https://github.com/jdchoo1/agent-wrapper/releases). The macOS
+build is currently unsigned and unnotarized; see
+[TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+### Build from source
+
+Requirements: Rust stable 1.82+, Node 24, pnpm 12.18+.
+
+```bash
+git clone https://github.com/jdchoo1/agent-wrapper.git
+cd agent-wrapper
+./scripts/build-app.sh
+```
+
+The app bundle is under `app/src-tauri/target/release/bundle`, and the terminal
+wrapper is `target/release/aw`.
+
+For development:
+
+```bash
+cd app
+pnpm install --frozen-lockfile
+pnpm tauri dev
+```
+
+### Install the terminal wrapper
+
+```bash
+cargo install --path agent-wrapper
+aw --help
+```
+
+`aw` must be on `PATH` for the examples below. It is a separate binary from the
+desktop app; install it with Cargo or download the per-platform `aw-<target>` binary from Releases,
+rename it to `aw` (or `aw.exe`), and put it on `PATH`. The desktop app must be
+running for the global hotkey and the local session bridge to work.
+
+## Model configuration
+
+The app supports two provider families:
+
+- **Ollama** (local or self-hosted), using the native `/api/chat` API or its
+  OpenAI-compatible `/v1` endpoint.
+- **OpenAI-compatible** external providers, with a Base URL, model name and
+  optional API key.
+
+Open **Settings → Model configuration**, choose a provider, and use
+**Fetch model list** to choose a model. Settings save automatically. A minimal
+configuration file looks like:
+
+```toml
+[model]
+provider = "ollama"   # ollama | openai
+endpoint = "http://localhost:11434"
+model = "qwen3:8b"
+api_key = ""
+timeout_secs = 120
+temperature = 0.7
+
+[general]
+candidate_count = 3
+mode = "dev"        # dev | image | general
+auto_start = true
+include_agent_context = true
+
+[hotkey]
+enabled = true
+enhance = "CmdOrCtrl+Shift+Space"
+```
+
+The file lives at `~/.agent-wrapper/config.toml`. On Unix it is written with
+`0600` permissions.
+
+Upgrading from the old project name? Existing `~/.prompt-filter` data is
+migrated to `~/.agent-wrapper` on first launch, and legacy `PROMPT_FILTER_*`
+environment variables are still honored. API keys are stored locally, are not logged, and are never
+included in the agent context sent to a model.
+
+## Terminal integration (`aw`)
+
+Start an interactive agent through the wrapper:
+
+```bash
+aw claude
+aw opencode
+aw pi
+aw hermes
+```
+
+Then:
+
+1. Type the draft in the agent's input box.
+2. Press the global hotkey configured in agent-wrapper.
+3. Choose a candidate.
+4. The candidate is filled back into the agent input; it is **not sent**.
+5. Review it and press Enter yourself.
+
+The hotkey uses the most recently active `aw` session. If no recent session is
+available, or the input mirror is not reliable, it falls back to the clipboard.
+
+### What the wrapper can read
+
+The wrapper mirrors ordinary line editing: printable text, Backspace, Ctrl+U,
+Ctrl+W, Enter, and bracketed paste into an empty line. It marks the draft as
+unreliable after cursor movement, unknown escape sequences, or a paste into a
+non-empty line. In those cases the app falls back to the clipboard rather than
+injecting the wrong text.
+
+Multiline candidates are injected only when the agent enabled bracketed paste.
+Otherwise the candidate is copied to the clipboard.
+
+### Claude context
+
+For Claude Code, `aw` adds a `--session-id` argument when it is safe to do so.
+This lets agent-wrapper find the matching transcript and include recent turns in
+the enhancement request. The wrapper leaves the command unchanged for
+`--resume`, `--continue`, `--print`, and known subcommands.
+
+Other agents currently receive project-level context: working directory, git
+branch, latest commit and changed files. Additional context adapters can be
+added without changing the terminal input layer.
+
+### Multiple sessions
+
+Each `aw` process registers a private session under
+`~/.agent-wrapper/sessions/`. The app picks the session with the most recent
+input. Close or exit old sessions if you want to avoid ambiguity. The session
+directory is private (`0700`) and records are written with `0600` permissions.
+
+## Clipboard mode
+
+1. Write a draft anywhere.
+2. Copy it.
+3. Press the global hotkey.
+4. Choose a candidate; it is copied back to the clipboard.
+5. Paste it into the target input and send when ready.
+
+The tray menu item **Enhance clipboard** always uses this flow and never reads a
+terminal session.
+
+## Candidate modes
+
+| Mode | Focus |
+| --- | --- |
+| Development | Structured implementation prompts with verification and edge cases |
+| Image | E-commerce/product image prompts with composition and lighting |
+| General | General structured prompts, concise variants and detail completion |
+
+Set the candidate count to 1–9 in Settings. The primary action becomes
+**Stop generation** while a request is in flight; stopping aborts the HTTP
+request and suppresses the completion notification.
+
+## Privacy
+
+- Clipboard content is sent to the configured model provider only when you
+  trigger enhancement.
+- With a terminal session, the current input or selected draft is sent.
+- Agent context is optional. When enabled, recent conversation text and git
+  state can be sent to the provider. Disable **Read agent context** if that is
+  not acceptable, especially with an external provider.
+- API keys remain in the local config file and are not included in context.
+- Session bridge tokens are local and bound to loopback only.
+
+For troubleshooting, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

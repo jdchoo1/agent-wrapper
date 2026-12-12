@@ -1,5 +1,11 @@
 import { Keyboard } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { toast } from "sonner";
 import { api } from "../../lib/api";
 import { formatHotkey, isMac } from "../../lib/hotkey";
@@ -55,10 +61,12 @@ export function HotkeyRecorder({
   value,
   onChange,
   onRecordingChange,
+  action,
 }: {
   value: string;
   onChange: (value: string) => void;
   onRecordingChange?: (recording: boolean) => void;
+  action?: ReactNode;
 }) {
   const [recording, setRecording] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
@@ -160,7 +168,10 @@ export function HotkeyRecorder({
 
   return (
     <div className="grid gap-1.5 text-xs text-muted-foreground">
-      <span>全局热键</span>
+      <div className="flex items-center justify-between gap-3">
+        <span>全局热键</span>
+        {action}
+      </div>
       <button
         ref={buttonRef}
         type="button"

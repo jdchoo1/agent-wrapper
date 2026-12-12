@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "prompt-filter",
+  "productName": "agent-wrapper",
   "version": "0.2.0",
-  "identifier": "com.promptfilter.desktop",
+  "identifier": "com.agentwrapper.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "prompt-filter",
+        "title": "agent-wrapper",
         "width": 1000,
         "height": 760,
         "minWidth": 760,
@@ -37,6 +37,6 @@
       "icons/icon.ico"
     ],
     "shortDescription": "refine your prompt before you press enter",
-    "longDescription": "prompt-filter generates N structured prompt candidates with Ollama or an OpenAI-compatible provider, before your prompt reaches the agent."
+    "longDescription": "agent-wrapper is a local-first pre-send prompt enhancer for terminal AI agents. It generates 1–9 structured prompt candidates with Ollama or any OpenAI-compatible provider before your prompt reaches Claude Code, OpenCode, pi and other agents."
   }
 }

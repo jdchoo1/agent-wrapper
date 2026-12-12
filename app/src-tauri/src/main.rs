@@ -1,22 +1,88 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use prompt_filter_core::{
-    enhance, Candidate, Config, EnhanceMode, ModelClient, ModelConfig, ModelProvider, ModelStatus,
+mod context;
+mod generation;
+mod integration;
+
+use agent_wrapper_core::session::SessionRecord;
+use agent_wrapper_core::{
+    Candidate, Config, EnhanceMode, ModelClient, ModelConfig, ModelProvider, ModelStatus,
 };
+use generation::EnhanceError;
 use serde::Serialize;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
+use tokio::sync::oneshot;
+
+#[derive(Default)]
+struct GenerationState {
+    pending: HashMap<u64, oneshot::Sender<()>>,
+    cancelled_before_start: HashSet<u64>,
+}
+
+#[derive(Default)]
+struct GenerationRegistry {
+    inner: Mutex<GenerationState>,
+}
+
+impl GenerationRegistry {
+    fn register(&self, request_id: u64) -> Result<oneshot::Receiver<()>, String> {
+        let (sender, receiver) = oneshot::channel();
+        let mut inner = self
+            .inner
+            .lock()
+            .map_err(|_| "生成状态不可用".to_string())?;
+        if inner.cancelled_before_start.remove(&request_id) {
+            return Err("已停止生成".to_string());
+        }
+        if inner.pending.contains_key(&request_id) {
+            return Err("重复的生成请求".to_string());
+        }
+        inner.pending.insert(request_id, sender);
+        Ok(receiver)
+    }
+
+    fn cancel(&self, request_id: u64) {
+        if let Ok(mut inner) = self.inner.lock() {
+            if let Some(sender) = inner.pending.remove(&request_id) {
+                let _ = sender.send(());
+            } else {
+                inner.cancelled_before_start.insert(request_id);
+            }
+        }
+    }
+
+    fn finish(&self, request_id: u64) {
+        if let Ok(mut inner) = self.inner.lock() {
+            inner.pending.remove(&request_id);
+            inner.cancelled_before_start.remove(&request_id);
+        }
+    }
+}
 
 #[derive(Default)]
 struct AppState {
     hotkey_active: AtomicBool,
+    generations: GenerationRegistry,
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct QuickSession {
+    id: String,
+    agent: String,
+    project: String,
+    cwd: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
 struct QuickEnhancePayload {
     text: String,
+    source: String,
+    session: Option<QuickSession>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -148,6 +214,11 @@ fn register_hotkey(app: &AppHandle, accelerator: &str, enabled: bool) -> Result<
 }
 
 fn show_main(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    {
+        // hide_main hides the whole app so focus returns to the terminal.
+        let _ = app.show();
+    }
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();
@@ -155,10 +226,42 @@ fn show_main(app: &AppHandle) {
     }
 }
 
-fn trigger_quick(app: &AppHandle) {
-    let text = app.clipboard().read_text().unwrap_or_default();
-    show_main(app);
-    let _ = app.emit("quick-enhance", QuickEnhancePayload { text });
+fn trigger_enhance(app: &AppHandle, prefer_terminal: bool) {
+    let clipboard = app.clipboard().read_text().unwrap_or_default();
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let active = if prefer_terminal {
+            integration::find_active_session()
+        } else {
+            None
+        };
+        let (text, session) = match active {
+            Some(active) if !active.status.draft.trim().is_empty() => {
+                let session = QuickSession {
+                    id: active.record.id.clone(),
+                    agent: integration::agent_label(&active.status.agent),
+                    project: active.project(),
+                    cwd: active.status.cwd.clone(),
+                };
+                (active.status.draft, Some(session))
+            }
+            _ => (clipboard, None),
+        };
+        let source = if session.is_some() {
+            "terminal"
+        } else {
+            "clipboard"
+        };
+        show_main(&app);
+        let _ = app.emit(
+            "quick-enhance",
+            QuickEnhancePayload {
+                text,
+                source: source.to_string(),
+                session,
+            },
+        );
+    });
 }
 
 fn notify(app: &AppHandle, title: &str, body: &str) {
@@ -196,10 +299,10 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 
     let mut builder = TrayIconBuilder::new()
         .menu(&menu)
-        .tooltip("prompt-filter")
+        .tooltip("agent-wrapper")
         .on_menu_event(|app, event| match event.id().as_ref() {
             "show" => show_main(app),
-            "quick" => trigger_quick(app),
+            "quick" => trigger_enhance(app, false),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -324,32 +427,62 @@ async fn enhance_draft(
     app: AppHandle,
     draft: String,
     mode: Option<EnhanceMode>,
+    session_id: Option<String>,
+    request_id: u64,
 ) -> Result<Vec<Candidate>, String> {
     let config = Config::load(None).map_err(|error| error.to_string())?;
     let mode = mode.unwrap_or(config.general.mode);
     let model = config.model.model.clone();
+    let include_context = config.general.include_agent_context;
+    let cancel = app.state::<AppState>().generations.register(request_id)?;
 
-    let outcome = tauri::async_runtime::spawn_blocking(move || {
-        let client = ModelClient::from_config(&config);
-        enhance(&client, &config, mode, &draft)
+    let context = if include_context {
+        tauri::async_runtime::spawn_blocking(move || {
+            session_id
+                .as_deref()
+                .and_then(|id| SessionRecord::load(id).ok())
+                .and_then(|record| context::build_context(&record))
+        })
+        .await
+        .ok()
+        .flatten()
+    } else {
+        None
+    };
+
+    let outcome = generation::enhance(&config, mode, &draft, context.as_deref(), cancel).await;
+    app.state::<AppState>().generations.finish(request_id);
+
+    match outcome {
+        Ok(candidates) => {
+            notify(
+                &app,
+                "agent-wrapper",
+                &format!("{model} 已生成 {} 个候选", candidates.len()),
+            );
+            Ok(candidates)
+        }
+        Err(EnhanceError::Cancelled) => Err("已停止生成".to_string()),
+        Err(EnhanceError::Failed(error)) => {
+            notify(&app, "agent-wrapper", &format!("生成失败：{error}"));
+            Err(error)
+        }
+    }
+}
+
+#[tauri::command]
+fn cancel_enhance(app: AppHandle, request_id: u64) {
+    app.state::<AppState>().generations.cancel(request_id);
+}
+
+#[tauri::command]
+async fn inject_candidate(session_id: String, text: String) -> Result<(), String> {
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        integration::inject_candidate(&session_id, &text)
     })
     .await
-    .map_err(|error| {
-        let message = format!("增强任务失败：{error}");
-        notify(&app, "prompt-filter", &message);
-        message
-    })?;
-
-    match &outcome {
-        Ok(candidates) => notify(
-            &app,
-            "prompt-filter",
-            &format!("{model} 已生成 {} 个候选", candidates.len()),
-        ),
-        Err(error) => notify(&app, "prompt-filter", &format!("生成失败：{error}")),
-    }
-
-    outcome.map_err(|error| error.to_string())
+    .map_err(|error| format!("回填任务失败：{error}"))?;
+    result.map(|_| ())
 }
 
 #[tauri::command]
@@ -411,8 +544,18 @@ fn copy_to_clipboard(app: AppHandle, text: String) -> Result<(), String> {
 
 #[tauri::command]
 fn hide_main(app: AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.hide();
+    // On macOS, hiding only the window leaves the app active with no visible
+    // window, so the terminal does not regain keyboard focus. Hiding the whole
+    // accessory app returns focus to the previous application.
+    #[cfg(target_os = "macos")]
+    {
+        let _ = app.hide();
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.hide();
+        }
     }
 }
 
@@ -458,7 +601,7 @@ fn main() {
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _shortcut, event| {
                     if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                        trigger_quick(app);
+                        trigger_enhance(app, true);
                     }
                 })
                 .build(),
@@ -484,8 +627,10 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             bootstrap,
             enhance_draft,
+            cancel_enhance,
             fetch_models,
             get_config,
+            inject_candidate,
             save_config,
             set_hotkey_capture,
             copy_to_clipboard,
@@ -493,7 +638,7 @@ fn main() {
             open_data_dir
         ])
         .run(tauri::generate_context!())
-        .expect("error while running the prompt-filter desktop app");
+        .expect("error while running the agent-wrapper desktop app");
 }
 
 #[cfg(test)]
@@ -552,6 +697,25 @@ mod tests {
         assert!(report.checked);
         assert!(report.reachable);
         assert!(report.model_present);
+    }
+
+    #[test]
+    fn generation_cancel_before_start_is_remembered() {
+        let registry = GenerationRegistry::default();
+        registry.cancel(42);
+        assert!(registry.register(42).is_err());
+        registry.finish(42);
+        assert!(registry.register(43).is_ok());
+    }
+
+    #[test]
+    fn generation_cancel_signals_the_active_request() {
+        let registry = GenerationRegistry::default();
+        let mut receiver = registry.register(7).unwrap();
+        assert!(receiver.try_recv().is_err());
+        registry.cancel(7);
+        assert!(receiver.try_recv().is_ok());
+        registry.finish(7);
     }
 
     #[test]

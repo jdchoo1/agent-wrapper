@@ -1,5 +1,5 @@
 use crate::config::{Config, ModelProvider};
-use crate::error::{PromptFilterError, Result};
+use crate::error::{AgentWrapperError, Result};
 use crate::util::truncate_chars;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -43,6 +43,16 @@ impl Default for ChatOptions {
 pub trait ChatClient {
     fn chat(&self, system: &str, user: &str, options: ChatOptions) -> Result<String>;
     fn list_models(&self) -> Result<Vec<String>>;
+}
+
+/// A fully built chat request. Keeping this separate from the transport lets
+/// the desktop app issue the request through a cancellable async client while
+/// the core continues to use its blocking client for CLI/tests.
+#[derive(Debug, Clone)]
+pub struct ChatRequest {
+    pub url: String,
+    pub api_key: Option<String>,
+    pub payload: Value,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -205,7 +215,7 @@ impl ModelClient {
     fn get_json(&self, url: &str) -> Result<Value> {
         match self.authorized_get(url).call() {
             Ok(response) => response.into_json::<Value>().map_err(|error| {
-                PromptFilterError::Model(format!("could not decode response from {url}: {error}"))
+                AgentWrapperError::Model(format!("could not decode response from {url}: {error}"))
             }),
             Err(error) => Err(request_error(url, error)),
         }
@@ -214,14 +224,14 @@ impl ModelClient {
     fn post_json(&self, url: &str, payload: &Value) -> Result<Value> {
         match self.authorized_post(url).send_json(payload) {
             Ok(response) => response.into_json::<Value>().map_err(|error| {
-                PromptFilterError::Model(format!("could not decode response from {url}: {error}"))
+                AgentWrapperError::Model(format!("could not decode response from {url}: {error}"))
             }),
             Err(error) => Err(request_error(url, error)),
         }
     }
 }
 
-fn request_error(url: &str, error: ureq::Error) -> PromptFilterError {
+fn request_error(url: &str, error: ureq::Error) -> AgentWrapperError {
     match error {
         ureq::Error::Status(status, response) => {
             let body = response
@@ -229,15 +239,19 @@ fn request_error(url: &str, error: ureq::Error) -> PromptFilterError {
                 .unwrap_or_default()
                 .replace(['\n', '\r'], " ");
             let body = truncate_chars(body.trim(), 400);
-            PromptFilterError::Model(format!("{url} returned HTTP {status}: {body}"))
+            AgentWrapperError::Model(format!("{url} returned HTTP {status}: {body}"))
         }
-        other => PromptFilterError::Model(format!("{url}: {other}")),
+        other => AgentWrapperError::Model(format!("{url}: {other}")),
     }
 }
 
 impl ModelClient {
-    /// Send a full message array (system/user/assistant/tool).
-    pub fn chat_messages(&self, messages: &[ChatMessage], options: ChatOptions) -> Result<String> {
+    /// Build the URL, auth token and JSON payload for a chat request.
+    pub fn build_chat_request(
+        &self,
+        messages: &[ChatMessage],
+        options: ChatOptions,
+    ) -> ChatRequest {
         let model = options.model.clone().unwrap_or_else(|| self.model.clone());
         let url = self.chat_url();
         let messages_json: Vec<Value> = messages
@@ -272,10 +286,21 @@ impl ModelClient {
             })
         };
 
-        let response = self.post_json(&url, &payload)?;
+        ChatRequest {
+            url,
+            api_key: self.api_key.clone(),
+            payload,
+        }
+    }
+
+    /// Send a full message array (system/user/assistant/tool).
+    pub fn chat_messages(&self, messages: &[ChatMessage], options: ChatOptions) -> Result<String> {
+        let request = self.build_chat_request(messages, options);
+        let response = self.post_json(&request.url, &request.payload)?;
         extract_chat_content(&response).ok_or_else(|| {
-            PromptFilterError::Model(format!(
-                "response from {url} did not contain assistant content: {}",
+            AgentWrapperError::Model(format!(
+                "response from {} did not contain assistant content: {}",
+                request.url,
                 truncate_chars(&response.to_string(), 400)
             ))
         })
@@ -321,7 +346,7 @@ impl ChatClient for ModelClient {
     }
 }
 
-fn extract_chat_content(response: &Value) -> Option<String> {
+pub fn extract_chat_content(response: &Value) -> Option<String> {
     // Prefer the final answer. Ollama reasoning models such as Qwen3 may emit
     // `message.thinking` while `message.content` is still empty when the
     // generation budget is exhausted. Falling back to the reasoning text keeps
@@ -352,6 +377,53 @@ fn extract_chat_content(response: &Value) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn builds_native_chat_request_payload() {
+        let client = ModelClient::new(
+            ModelProvider::Ollama,
+            "http://localhost:11434",
+            "qwen3.5:9b",
+            "",
+            Duration::from_secs(1),
+        );
+        let request = client.build_chat_request(
+            &[ChatMessage::new("user", "hello")],
+            ChatOptions {
+                model: None,
+                temperature: 0.2,
+                max_tokens: Some(100),
+            },
+        );
+        assert_eq!(request.url, "http://localhost:11434/api/chat");
+        assert!(request.api_key.is_none());
+        assert_eq!(request.payload["model"], "qwen3.5:9b");
+        assert_eq!(request.payload["options"]["num_predict"], 100);
+        assert_eq!(request.payload["messages"][0]["content"], "hello");
+    }
+
+    #[test]
+    fn builds_openai_chat_request_with_auth_metadata() {
+        let client = ModelClient::new(
+            ModelProvider::OpenAi,
+            "https://api.example.com",
+            "test-model",
+            "sk-test",
+            Duration::from_secs(1),
+        );
+        let request = client.build_chat_request(
+            &[ChatMessage::new("user", "hi")],
+            ChatOptions {
+                model: Some("other-model".into()),
+                temperature: 0.5,
+                max_tokens: Some(50),
+            },
+        );
+        assert_eq!(request.url, "https://api.example.com/v1/chat/completions");
+        assert_eq!(request.api_key.as_deref(), Some("sk-test"));
+        assert_eq!(request.payload["model"], "other-model");
+        assert_eq!(request.payload["max_tokens"], 50);
+    }
 
     #[test]
     fn ollama_native_uses_native_urls() {

@@ -1,14 +1,36 @@
+# Rust / Tauri build output
 /target
 **/target
+dist-tauri/
+app/src-tauri/gen
+
+# JavaScript
 node_modules
 dist
+pnpm-debug.log*
+*.tsbuildinfo
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.local
+.agent-wrapper
+.prompt-filter
+
+# Editors and OS metadata
 .DS_Store
 .idea/
 .vscode/
+.claude/
+.cursor/
+
+# Generated or local-only material
 *.log
-.env
-.env.local
-.prompt-filter
-app/src-tauri/gen
 *build-release.sh
 thirdParty/
+
+# Coverage and temporary files
+coverage/
+*.tmp
+*.bak

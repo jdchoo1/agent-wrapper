@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Bilingual README with project screenshots, an English SEO landing page and a
+  full Chinese guide.
+- Open-source community files: contributing guide, code of conduct, security
+  policy, support guide, roadmap and third-party notices.
+- GitHub issue forms, pull request template, code owners, Dependabot config,
+  release-note categories and dependency review in CI.
+- Detailed usage, architecture, troubleshooting and repository settings docs.
+- Per-platform release checksums and a dedicated `aw` artifact in every release.
+- `docs/assets` screenshots, logo and social preview for the repository.
+
+### Changed
+
+- Renamed the project, desktop app, repository, package names and data
+  directory to agent-wrapper. Existing `~/.prompt-filter` data is migrated to
+  `~/.agent-wrapper` on first launch, and legacy `PROMPT_FILTER_*` environment
+  variables remain supported.
+- CI now checks the desktop app's formatting, clippy and tests on Linux in
+  addition to the core and terminal-wrapper workspace.
+- Repository metadata, keywords, package descriptions and application metadata
+  are aligned for search and discoverability.
+
 ## 0.2.0
 
 Rebuilt as a minimal pre-send prompt enhancer.
@@ -36,6 +61,11 @@ Rebuilt as a minimal pre-send prompt enhancer.
 - Enhancement requests run off the UI thread; the picker shows elapsed time and
   an activity state, and a system notification is sent when generation finishes
   or fails.
+- Generation can be stopped from the primary action or the progress panel. The
+  in-flight request is aborted, stale results are ignored, and no completion
+  notification is sent.
+- Candidate count, default mode and the global hotkey share one compact
+  settings row; context and startup switches are paired below it.
 - Redesigned the desktop shell with a left icon rail, four status cards, mode
   tabs and card-based settings.
 - The top-bar connection status is itself a retry control when offline; the
@@ -44,14 +74,25 @@ Rebuilt as a minimal pre-send prompt enhancer.
   logo and a reproducible icon generator script.
 - Animated startup splash with the pixel owl, floating pixels and a loading
   progress bar, fading into the main window.
+- Optional `agent-wrapper`, invoked as `aw`, for interactive agent TUIs. It
+  registers a private local session, mirrors the current input line, and lets
+  the app use that draft instead of the clipboard.
+- Choosing a candidate for a terminal session injects it back into the agent
+  input without sending; unsafe input states fall back to the clipboard.
+- Agent context: project, git state and, for Claude Code, the matching recent
+  transcript. Settings can disable context for external providers.
+- The wrapper uses a generic terminal input layer, so OpenCode, pi and other
+  TUIs do not need a dedicated input integration. Context adapters are optional
+  and can be added per agent.
 
 ### Removed
 
-- Terminal wrapper, CLI and MCP server.
+- The original terminal wrapper, CLI and MCP server. A new optional
+  `agent-wrapper` (`aw`) is described above.
 - The prompt-optimizer AGPL port, evaluation pipeline, variable workspace,
   template management and history/library UI.
 - Shell/MCP integrations that could slow down or interfere with agent TUIs.
 
 ## 0.1.0
 
-Initial prompt-filter prototype (wrapper, CLI, MCP server and Tauri editor).
+Initial agent-wrapper prototype (wrapper, CLI, MCP server and Tauri editor).

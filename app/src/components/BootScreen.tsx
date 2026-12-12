@@ -69,7 +69,7 @@ export function BootScreen({
             local-first prompt
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-[0.12em]">
-            prompt-filter
+            agent-wrapper
           </h1>
           <p className="mt-1.5 text-xs text-muted-foreground">
             把口语化草稿变成清晰的 Prompt

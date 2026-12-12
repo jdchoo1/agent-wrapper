@@ -1,0 +1,56 @@
+name: Feature request
+description: Suggest a focused improvement or a new agent integration.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the problem before the solution. For large changes,
+        opening a short issue first helps avoid duplicate work.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Who is affected and in what workflow?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior you would like to see.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Prompt enhancement quality
+        - Terminal wrapper / agent compatibility
+        - Settings or UI
+        - Model providers
+        - Agent context
+        - Documentation
+        - Build, packaging or release
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent or provider (if relevant)
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and the roadmap first.
+          required: true
+        - label: This is a focused request, not a request to rebuild an entire agent.
+          required: true

@@ -1,8 +1,33 @@
 {
-  "name": "prompt-filter-app",
+  "name": "agent-wrapper-app",
   "private": true,
   "version": "0.2.0",
+  "description": "Local-first pre-send prompt enhancer for terminal AI agents, built with Tauri, React and Rust.",
+  "homepage": "https://github.com/jdchoo1/agent-wrapper#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jdchoo1/agent-wrapper.git"
+  },
+  "license": "MIT",
+  "author": "jdchoo1",
+  "keywords": [
+    "prompt-engineering",
+    "prompt-enhancement",
+    "llm",
+    "ollama",
+    "openai",
+    "claude-code",
+    "opencode",
+    "ai-agents",
+    "tauri",
+    "rust"
+  ],
   "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=12"
+  },
   "scripts": {
     "dev": "vite --port 1420",
     "build": "tsc && vite build",
