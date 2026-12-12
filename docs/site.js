@@ -13,11 +13,25 @@
     const image = document.querySelector("[data-demo-gif]");
     if (!image) return;
     const suffix = current() === "zh" ? "Zh" : "En";
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const source = image.dataset[`${reduced ? "static" : "gif"}${suffix}`];
+    const playing = image.dataset.playing === "true";
+    const source = image.dataset[`${playing ? "gif" : "poster"}${suffix}`];
     if (source && image.getAttribute("src") !== source) image.src = source;
     const alt = image.dataset[`alt${suffix}`];
     if (alt) image.alt = alt;
+    const button = document.querySelector("[data-demo-play]");
+    if (button) button.hidden = playing;
+  }
+
+  function setupDemoPlay() {
+    const button = document.querySelector("[data-demo-play]");
+    const image = document.querySelector("[data-demo-gif]");
+    if (!button || !image) return;
+    button.addEventListener("click", () => {
+      const suffix = current() === "zh" ? "Zh" : "En";
+      image.dataset.playing = "true";
+      image.src = image.dataset[`gif${suffix}`];
+      button.hidden = true;
+    });
   }
 
   function applyLanguage(language) {
@@ -53,6 +67,16 @@
       button.addEventListener("click", () => applyLanguage(button.dataset.langButton));
     });
     applyLanguage(current());
+  }
+
+
+  function setupAnnouncement() {
+    const bar = document.querySelector("[data-announcement]");
+    const button = document.querySelector("[data-announcement-close]");
+    if (!bar || !button) return;
+    button.addEventListener("click", () => {
+      bar.hidden = true;
+    });
   }
 
   function setupMenu() {
@@ -157,18 +181,22 @@
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       setupLanguage();
+      setupAnnouncement();
       setupMenu();
       setupCopy();
       setupReveal();
       setupMotionPreference();
+      setupDemoPlay();
       setupYear();
     });
   } else {
     setupLanguage();
+    setupAnnouncement();
     setupMenu();
     setupCopy();
     setupReveal();
     setupMotionPreference();
+    setupDemoPlay();
     setupYear();
   }
 })();

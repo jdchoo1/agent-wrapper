@@ -40,6 +40,17 @@
 
 ### Changed
 
+- Reworked the GitHub Pages landing page around a dark editorial layout:
+  an announcement bar, large editorial hero, tilted demo window, bento product
+  cards, case tiles, contributor/task grid, principles, FAQ accordion and a
+  final amber CTA. The palette uses owl espresso, cream and amber instead of
+  editorial's neutral dark.
+- Refreshed the English and Chinese README picker/settings screenshots and
+  regenerated the demo GIFs on a clean paper background without the old dotted
+  pattern.
+- GitHub Pages now deploys from `main` only. The `github-pages` environment
+  rejects `dev` deployments, so `dev` pushes build and test without attempting a
+  production deploy.
 - Renamed the project, desktop app, repository, package names and data
   directory to agent-wrapper. Existing `~/.prompt-filter` data is migrated to
   `~/.agent-wrapper` on first launch, and legacy `PROMPT_FILTER_*` environment

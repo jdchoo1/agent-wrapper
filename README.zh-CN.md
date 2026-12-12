@@ -9,7 +9,7 @@
 
   <p>
     <a href="https://github.com/jdchoo1/agent-wrapper/actions/workflows/ci.yml"><img src="https://github.com/jdchoo1/agent-wrapper/actions/workflows/ci.yml/badge.svg" alt="CI 状态" /></a>
-    <a href="https://jdchoo1.github.io/agent-wrapper/"><img src="https://img.shields.io/badge/website-live-4f46e5.svg" alt="项目网站" /></a>
+    <a href="https://jdchoo1.github.io/agent-wrapper/"><img src="https://img.shields.io/badge/website-live-b05e20.svg" alt="项目网站" /></a>
     <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.2.0-blue.svg" alt="版本 0.2.0" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT 许可证" /></a>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-1.82%2B-orange.svg" alt="Rust 1.82+" /></a>
