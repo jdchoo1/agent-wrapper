@@ -176,7 +176,6 @@ fn run() -> Result<i32, String> {
                         let _ = writeln!(file, "{now} bytes={chunk:02x?}");
                     }
                     if let Some(shared) = &input_shared {
-                        shared.note_input();
                         if let Ok(mut tracker) = shared.tracker().lock() {
                             tracker.feed(chunk, now);
                         }

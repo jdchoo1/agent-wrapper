@@ -6,7 +6,7 @@ use agent_wrapper_core::session::{
 use agent_wrapper_core::{AgentWrapperError, Config, Result};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -41,8 +41,7 @@ pub struct SharedSession {
     bracketed_paste: AtomicBool,
     writer: Arc<Mutex<Box<dyn Write + Send>>>,
     auto_cache: Mutex<AutoSettingsCache>,
-    input_generation: AtomicU64,
-    last_idle_generation: AtomicU64,
+    last_idle_draft: Mutex<Option<String>>,
 }
 
 impl SharedSession {
@@ -79,10 +78,6 @@ impl SharedSession {
             bracketed_paste: self.bracketed_paste(),
             last_input_at: snapshot.last_input_at,
         }
-    }
-
-    pub fn note_input(&self) {
-        self.input_generation.fetch_add(1, Ordering::Relaxed);
     }
 
     fn auto_settings(&self) -> AutoSettings {
@@ -132,8 +127,12 @@ impl SharedSession {
         {
             return;
         }
-        let generation = self.input_generation.load(Ordering::Relaxed);
-        if generation == 0 || generation == self.last_idle_generation.load(Ordering::Relaxed) {
+        let Ok(mut last_draft) = self.last_idle_draft.lock() else {
+            return;
+        };
+        // Focus, mouse and terminal responses also update the idle clock, so
+        // only generate again when the draft itself changed.
+        if last_draft.as_deref() == Some(snapshot.draft.as_str()) {
             return;
         }
         let now = SessionRecord::now_ms();
@@ -144,8 +143,7 @@ impl SharedSession {
             created_at: now,
         };
         if trigger.write().is_ok() {
-            self.last_idle_generation
-                .store(generation, Ordering::Relaxed);
+            *last_draft = Some(snapshot.draft);
         }
     }
 
@@ -190,10 +188,9 @@ impl SharedSession {
         if let Ok(mut tracker) = self.tracker.lock() {
             tracker.set_text(&text, now);
         }
-        self.last_idle_generation.store(
-            self.input_generation.load(Ordering::Relaxed),
-            Ordering::Relaxed,
-        );
+        if let Ok(mut last_draft) = self.last_idle_draft.lock() {
+            *last_draft = Some(text.clone());
+        }
         Ok(if self.bracketed_paste() {
             "bracketed-paste".to_string()
         } else {
@@ -229,8 +226,7 @@ impl SessionHost {
             bracketed_paste: AtomicBool::new(false),
             writer,
             auto_cache: Mutex::new(AutoSettingsCache::default()),
-            input_generation: AtomicU64::new(0),
-            last_idle_generation: AtomicU64::new(0),
+            last_idle_draft: Mutex::new(None),
         });
         let stop = Arc::new(AtomicBool::new(false));
         let thread_state = Arc::clone(&shared);
