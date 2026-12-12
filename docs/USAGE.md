@@ -81,7 +81,6 @@ mode = "dev"        # dev | image | general
 auto_start = true
 include_agent_context = true
 language = "en"     # zh | en
-auto_enter = false  # hold Enter in aw sessions and show candidates
 auto_idle = false   # generate candidates after a typing pause
 
 [hotkey]
@@ -123,18 +122,11 @@ available, or the input mirror is not reliable, it falls back to the clipboard.
 
 ### Automatic enhancement
 
-Two optional modes can trigger enhancement without the hotkey. Both require the
-desktop app to be running and are disabled by default:
-
-- **Enhance on Enter** (`general.auto_enter`): when the terminal draft is
-  reliable, `aw` withholds Enter and shows candidates first. Choosing a
-  candidate injects it; pressing Esc or a generation failure sends the original
-  draft. After an injected candidate, the next Enter sends it normally.
-- **Enhance when idle** (`general.auto_idle`): ~2.5 seconds after typing stops,
-  candidates are generated and shown. Enter is never intercepted; if you send
-  the draft first, the stale candidates are discarded.
-
-Both modes only act on the current `aw` session and never send a prompt
+**Enhance when idle** (`general.auto_idle`) can trigger enhancement without the
+hotkey. It requires the desktop app to be running and is disabled by default:
+~2.5 seconds after typing stops, candidates are generated and shown. Enter is
+never intercepted; if you send the draft first, the stale candidates are
+discarded. It only acts on the current `aw` session and never sends a prompt
 automatically.
 
 ### What the wrapper can read

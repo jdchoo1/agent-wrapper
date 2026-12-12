@@ -126,13 +126,9 @@ const zh = {
   readAgentContextDesc: "附带最近对话和仓库状态；外部 Provider 请按需关闭。",
   autoStart: "开机自启",
   autoStartDesc: "登录后隐藏启动，热键随时可用。",
-  autoEnterTitle: "Enter 自动增强",
-  autoEnterDesc:
-    "终端草稿可靠时拦截 Enter，先展示候选；取消或生成失败会发送原文。",
   autoIdleTitle: "空闲自动增强",
   autoIdleDesc: "停止输入约 2.5 秒后自动生成候选，不拦截 Enter。",
   autoDraftChanged: "终端草稿已变化，已丢弃本次候选",
-  autoEnterBanner: "已拦截 Enter，正在生成候选；按 Esc 取消并发送原文",
   saving: "正在自动保存…",
   saved: "已自动保存",
   invalidConfig: "配置不完整，完成后自动保存",
@@ -308,15 +304,10 @@ const en: Record<TranslationKey, string> = {
   autoStart: "Launch at login",
   autoStartDesc:
     "Start hidden after login so the hotkey is always available.",
-  autoEnterTitle: "Enhance on Enter",
-  autoEnterDesc:
-    "Hold Enter when the terminal draft is reliable and show candidates first; cancel or failure sends the original.",
   autoIdleTitle: "Enhance when idle",
   autoIdleDesc:
     "Generate candidates about 2.5 seconds after typing stops; Enter is not intercepted.",
   autoDraftChanged: "The terminal draft changed; candidates were discarded",
-  autoEnterBanner:
-    "Enter is held while candidates are generated; press Esc to cancel and send the original",
   saving: "Saving automatically…",
   saved: "Saved automatically",
   invalidConfig: "Configuration incomplete; it will save once valid",

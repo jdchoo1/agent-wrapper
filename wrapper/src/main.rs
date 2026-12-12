@@ -175,19 +175,8 @@ fn run() -> Result<i32, String> {
                     if let Some(file) = trace_file.as_mut() {
                         let _ = writeln!(file, "{now} bytes={chunk:02x?}");
                     }
-                    let intercepted = if let Some(shared) = &input_shared {
-                        shared.note_input();
-                        input::is_plain_enter(chunk) && shared.try_begin_pending_enter(chunk, now)
-                    } else {
-                        false
-                    };
-                    if intercepted {
-                        if let Some(file) = trace_file.as_mut() {
-                            let _ = writeln!(file, "  intercepted=true");
-                        }
-                        continue;
-                    }
                     if let Some(shared) = &input_shared {
+                        shared.note_input();
                         if let Ok(mut tracker) = shared.tracker().lock() {
                             tracker.feed(chunk, now);
                         }

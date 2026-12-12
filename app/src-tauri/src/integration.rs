@@ -64,11 +64,10 @@ pub fn inject_candidate_guarded(
     session_id: &str,
     text: &str,
     expected_draft: Option<&str>,
-    auto_nonce: Option<u64>,
 ) -> Result<String, String> {
     let record = SessionRecord::load(session_id).map_err(|error| error.to_string())?;
     record
-        .inject_guarded(text, expected_draft, auto_nonce)
+        .inject_guarded(text, expected_draft)
         .map_err(|error| error.to_string())
 }
 
@@ -120,9 +119,6 @@ mod tests {
                         *server_injected.lock().unwrap() = Some(text);
                         SessionResponse::method("typed")
                     }
-                    SessionRequest::AcceptAuto { .. } | SessionRequest::ReleaseEnter { .. } => {
-                        SessionResponse::ok()
-                    }
                 };
                 let mut payload = serde_json::to_vec(&response).unwrap();
                 payload.push(b'\n');
@@ -148,7 +144,7 @@ mod tests {
         assert_eq!(active.status.draft, "terminal draft");
         assert_eq!(active.project(), "demo");
 
-        inject_candidate_guarded("test-session", "chosen prompt", None, None).unwrap();
+        inject_candidate_guarded("test-session", "chosen prompt", None).unwrap();
         server.join().unwrap();
         assert_eq!(injected.lock().unwrap().as_deref(), Some("chosen prompt"));
 
