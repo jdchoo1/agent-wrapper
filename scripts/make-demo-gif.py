@@ -24,19 +24,19 @@ W, H = 1200, 720
 FPS = 10
 DURATION = 12.0
 
-PAPER = (246, 244, 239, 255)
-INK = (25, 24, 23, 255)
-MUTED = (111, 106, 97, 255)
-LINE = (226, 221, 211, 255)
-PRIMARY = (79, 70, 229, 255)
-PRIMARY_SOFT = (238, 240, 255, 255)
-GREEN = (4, 120, 87, 255)
-GREEN_SOFT = (232, 247, 239, 255)
-AMBER = (180, 83, 9, 255)
-CODE = (30, 29, 36, 255)
-CODE_2 = (39, 38, 47, 255)
-TERM_TEXT = (244, 241, 233, 255)
-TERM_MUTED = (169, 164, 184, 255)
+PAPER = (248, 241, 228, 255)
+INK = (38, 27, 22, 255)
+MUTED = (126, 106, 90, 255)
+LINE = (231, 215, 193, 255)
+PRIMARY = (176, 94, 32, 255)
+PRIMARY_SOFT = (248, 230, 204, 255)
+GREEN = (95, 114, 72, 255)
+GREEN_SOFT = (238, 242, 226, 255)
+AMBER = (210, 133, 46, 255)
+CODE = (38, 27, 22, 255)
+CODE_2 = (51, 37, 29, 255)
+TERM_TEXT = (251, 242, 226, 255)
+TERM_MUTED = (169, 155, 138, 255)
 
 FONT_UI = "/System/Library/Fonts/SFNS.ttf"
 FONT_MONO = "/System/Library/Fonts/SFNSMono.ttf"
@@ -72,16 +72,8 @@ def blob(size: tuple[int, int], color: tuple[int, int, int, int], blur: int) -> 
 
 
 def background() -> Image.Image:
-    image = Image.new("RGBA", (W, H), PAPER)
-    # Soft indigo / amber wash.
-    image.alpha_composite(blob((620, 620), (79, 70, 229, 34), 90), (-160, -260))
-    image.alpha_composite(blob((520, 520), (180, 83, 9, 22), 80), (820, 420))
-    draw = ImageDraw.Draw(image)
-    for y in range(0, H, 18):
-        for x in range(0, W, 18):
-            alpha = 9 if y < 380 else 4
-            draw.ellipse((x, y, x + 1, y + 1), fill=(79, 70, 229, alpha))
-    return image
+    # Clean paper; the cards provide the contrast.
+    return Image.new("RGBA", (W, H), PAPER)
 
 
 def rounded_shadow(
@@ -341,15 +333,15 @@ def draw_app_highlight(base: Image.Image, app_pos: tuple[int, int], pulse: float
     draw = ImageDraw.Draw(overlay)
     ax, ay = app_pos
     # Candidate card area in the crop (screenshot coords 100..950 x 790..960).
-    x0, y0 = ax + 22, ay + 420
+    x0, y0 = ax + 22, ay + 435
     x1, y1 = ax + 472, ay + 508
     if selected:
-        draw.rounded_rectangle((x0, y0, x1, y1), radius=12, fill=(79, 70, 229, 22), outline=(79, 70, 229, 220), width=2)
+        draw.rounded_rectangle((x0, y0, x1, y1), radius=12, fill=(176, 94, 32, 22), outline=(176, 94, 32, 220), width=2)
         draw.rounded_rectangle((x0 + 10, y0 - 12, x0 + 42, y0 + 14), radius=999, fill=PRIMARY)
         draw.text((x0 + 21, y0 - 9), "✓", font=ui(11, "en"), fill=(255, 255, 255, 255))
     else:
         alpha = int(70 + 115 * pulse)
-        draw.rounded_rectangle((x0, y0, x1, y1), radius=12, outline=(79, 70, 229, alpha), width=2)
+        draw.rounded_rectangle((x0, y0, x1, y1), radius=12, outline=(176, 94, 32, alpha), width=2)
     # Cursor near the Use button.
     cx, cy = ax + 437, ay + 458
     draw.polygon([(cx, cy), (cx + 14, cy + 5), (cx + 7, cy + 8), (cx + 4, cy + 15)], fill=(25, 24, 23, 255))
