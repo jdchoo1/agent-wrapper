@@ -4,6 +4,9 @@
 
 ### Added
 
+- Restored the **Clear cache** action in Settings. It removes local history,
+  cached library/templates data and pending auto-enhancement requests, and
+  resets `config.toml` to defaults.
 - Optional automatic terminal enhancement via `aw`: **Enhance on Enter**
   (`general.auto_enter`) holds Enter and shows candidates before sending, and
   **Enhance when idle** (`general.auto_idle`) generates candidates after a

@@ -847,6 +847,46 @@ fn hide_main(app: AppHandle) {
 }
 
 #[tauri::command]
+fn clear_cache(app: AppHandle) -> Result<(), String> {
+    let dir = Config::data_dir().map_err(|error| error.to_string())?;
+    let mut failures = Vec::new();
+    for name in [
+        "history.jsonl",
+        "library",
+        "templates",
+        "auto",
+        "config.toml",
+    ] {
+        let path = dir.join(name);
+        let result = if path.is_dir() {
+            std::fs::remove_dir_all(&path)
+        } else if path.exists() {
+            std::fs::remove_file(&path)
+        } else {
+            Ok(())
+        };
+        if let Err(error) = result {
+            failures.push(format!("{}: {error}", path.display()));
+        }
+    }
+    let _ = std::fs::create_dir_all(&dir);
+
+    if failures.is_empty() {
+        let language = Config::load(None)
+            .map(|config| config.general.language)
+            .unwrap_or_default();
+        if let Some(tray) = app.tray_by_id(TRAY_ID) {
+            if let Ok(menu) = tray_menu(&app, language) {
+                let _ = tray.set_menu(Some(menu));
+            }
+        }
+        Ok(())
+    } else {
+        Err(failures.join("; "))
+    }
+}
+
+#[tauri::command]
 fn open_data_dir() -> Result<(), String> {
     let language = current_language();
     let dir = Config::data_dir().map_err(|error| error.to_string())?;
@@ -937,6 +977,7 @@ fn main() {
             copy_to_clipboard,
             hide_main,
             open_data_dir,
+            clear_cache,
             frontend_ready,
             session_draft,
             release_auto_enter
