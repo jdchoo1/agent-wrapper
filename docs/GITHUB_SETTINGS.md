@@ -58,9 +58,10 @@ One-time setup:
    toggle works.
 5. Set the About **Homepage** to the same URL.
 
-The workflow deploys on `dev` and `main` when `docs/` changes. `docs/.nojekyll`,
-`robots.txt` and `sitemap.xml` are included. The site is intentionally static;
-there is no build step and no third-party JavaScript.
+The workflow deploys on `main` when `docs/` changes. The `github-pages`
+environment only permits the `main` branch, so `dev` pushes do not deploy.
+`docs/.nojekyll`, `robots.txt` and `sitemap.xml` are included. The site is
+intentionally static; there is no build step and no third-party JavaScript.
 
 ## Social preview
 
