@@ -1,8 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use prompt_filter_core::{enhance, Candidate, Config, EnhanceMode, OllamaClient};
+use prompt_filter_core::{
+    enhance, Candidate, Config, EnhanceMode, ModelClient, ModelConfig, ModelProvider, ModelStatus,
+};
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
@@ -17,7 +20,10 @@ struct QuickEnhancePayload {
 }
 
 #[derive(Debug, Clone, Serialize)]
-struct OllamaReport {
+struct ModelReport {
+    provider: ModelProvider,
+    provider_label: String,
+    checked: bool,
     reachable: bool,
     endpoint: String,
     api_style: String,
@@ -30,8 +36,56 @@ struct OllamaReport {
 #[derive(Debug, Serialize)]
 struct BootstrapStatus {
     config: Config,
-    ollama: OllamaReport,
+    model: ModelReport,
     hotkey_active: bool,
+}
+
+fn configured_report(config: &Config) -> ModelReport {
+    let client = ModelClient::from_config(config);
+    ModelReport {
+        provider: config.model.provider,
+        provider_label: config.model.provider.label().to_string(),
+        checked: false,
+        reachable: false,
+        endpoint: config.model.endpoint.clone(),
+        api_style: client.api_style().to_string(),
+        models: Vec::new(),
+        model: config.model.model.clone(),
+        model_present: true,
+        error: None,
+    }
+}
+
+fn checked_report(config: &Config, status: ModelStatus) -> ModelReport {
+    let mut models = status.models;
+    models.retain(|name| !is_embedding_model(name));
+    ModelReport {
+        provider: status.provider,
+        provider_label: status.provider.label().to_string(),
+        checked: true,
+        reachable: status.reachable,
+        endpoint: status.endpoint,
+        api_style: status.api_style,
+        models,
+        model: config.model.model.clone(),
+        model_present: status.configured_model_present,
+        error: None,
+    }
+}
+
+fn failed_report(config: &Config, api_style: String, error: String) -> ModelReport {
+    ModelReport {
+        provider: config.model.provider,
+        provider_label: config.model.provider.label().to_string(),
+        checked: true,
+        reachable: false,
+        endpoint: config.model.endpoint.clone(),
+        api_style,
+        models: Vec::new(),
+        model: config.model.model.clone(),
+        model_present: false,
+        error: Some(error),
+    }
 }
 
 fn is_embedding_model(name: &str) -> bool {
@@ -107,6 +161,12 @@ fn trigger_quick(app: &AppHandle) {
     let _ = app.emit("quick-enhance", QuickEnhancePayload { text });
 }
 
+fn notify(app: &AppHandle, title: &str, body: &str) {
+    use tauri_plugin_notification::NotificationExt;
+
+    let _ = app.notification().builder().title(title).body(body).show();
+}
+
 fn apply_autostart(app: &AppHandle, enabled: bool) {
     use tauri_plugin_autostart::ManagerExt;
 
@@ -162,44 +222,57 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 }
 
 #[tauri::command]
-fn bootstrap(app: AppHandle) -> Result<BootstrapStatus, String> {
+async fn bootstrap(app: AppHandle) -> Result<BootstrapStatus, String> {
+    // Auto-pick a chat model only on first run. Afterwards the saved model is
+    // always respected, including names that are not installed yet.
+    let first_run = Config::resolve_config_path(None)
+        .map(|path| !path.exists())
+        .unwrap_or(false);
     let mut config = Config::load(None).map_err(|error| format!("读取配置失败：{error}"))?;
     config.ensure_dirs().map_err(|error| error.to_string())?;
 
-    let client = OllamaClient::new(
-        &config.ollama.endpoint,
-        &config.ollama.model,
-        std::time::Duration::from_secs(5),
-    );
-    let mut ollama = match client.ping() {
-        Ok(status) => OllamaReport {
-            reachable: true,
-            endpoint: status.endpoint,
-            api_style: status.api_style,
-            models: status.models,
-            model: config.ollama.model.clone(),
-            model_present: status.configured_model_present,
-            error: None,
-        },
-        Err(error) => OllamaReport {
-            reachable: false,
-            endpoint: config.ollama.endpoint.clone(),
-            api_style: client.api_style().to_string(),
-            models: Vec::new(),
-            model: config.ollama.model.clone(),
-            model_present: false,
-            error: Some(error.to_string()),
-        },
+    let mut model = if config.model.provider == ModelProvider::Ollama {
+        let provider = config.model.provider;
+        let endpoint = config.model.endpoint.clone();
+        let model_name = config.model.model.clone();
+        let api_key = config.model.api_key.clone();
+        let (ping, api_style) = tauri::async_runtime::spawn_blocking(move || {
+            let client = ModelClient::new(
+                provider,
+                &endpoint,
+                &model_name,
+                &api_key,
+                Duration::from_secs(5),
+            );
+            let api_style = client.api_style().to_string();
+            (client.ping(), api_style)
+        })
+        .await
+        .map_err(|error| format!("检测模型服务失败：{error}"))?;
+
+        match ping {
+            Ok(status) => checked_report(&config, status),
+            Err(error) => failed_report(&config, api_style, error.to_string()),
+        }
+    } else {
+        // External providers are not pinged at startup: that would spend API
+        // requests on every launch. Settings can test the endpoint explicitly.
+        configured_report(&config)
     };
 
-    if ollama.reachable && !ollama.model_present {
-        if let Some(model) = pick_model(&ollama.models) {
-            config.ollama.model = model;
-            ollama.model_present = true;
+    if first_run
+        && config.model.provider == ModelProvider::Ollama
+        && model.reachable
+        && !model.model_present
+    {
+        if let Some(picked) = pick_model(&model.models) {
+            config.model.model = picked;
+            model.model = config.model.model.clone();
+            model.model_present = true;
         }
     }
     config.save(None).map_err(|error| error.to_string())?;
-    ollama.model = config.ollama.model.clone();
+    model.model = config.model.model.clone();
 
     let _ = register_hotkey(&app, &config.hotkey.enhance, config.hotkey.enabled);
     apply_autostart(&app, config.general.auto_start);
@@ -210,16 +283,73 @@ fn bootstrap(app: AppHandle) -> Result<BootstrapStatus, String> {
             .hotkey_active
             .load(Ordering::Relaxed),
         config,
-        ollama,
+        model,
     })
 }
 
 #[tauri::command]
-fn enhance_draft(draft: String, mode: Option<EnhanceMode>) -> Result<Vec<Candidate>, String> {
+async fn fetch_models(model: ModelConfig) -> Result<ModelReport, String> {
+    let config = Config {
+        model,
+        ..Config::default()
+    };
+    config.validate().map_err(|error| error.to_string())?;
+    let provider = config.model.provider;
+    let endpoint = config.model.endpoint.clone();
+    let model_name = config.model.model.clone();
+    let api_key = config.model.api_key.clone();
+
+    let (ping, api_style) = tauri::async_runtime::spawn_blocking(move || {
+        let client = ModelClient::new(
+            provider,
+            &endpoint,
+            &model_name,
+            &api_key,
+            Duration::from_secs(15),
+        );
+        let api_style = client.api_style().to_string();
+        (client.ping(), api_style)
+    })
+    .await
+    .map_err(|error| format!("检测模型服务失败：{error}"))?;
+
+    Ok(match ping {
+        Ok(status) => checked_report(&config, status),
+        Err(error) => failed_report(&config, api_style, error.to_string()),
+    })
+}
+
+#[tauri::command]
+async fn enhance_draft(
+    app: AppHandle,
+    draft: String,
+    mode: Option<EnhanceMode>,
+) -> Result<Vec<Candidate>, String> {
     let config = Config::load(None).map_err(|error| error.to_string())?;
-    let client = OllamaClient::from_config(&config);
     let mode = mode.unwrap_or(config.general.mode);
-    enhance(&client, &config, mode, &draft).map_err(|error| error.to_string())
+    let model = config.model.model.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        let client = ModelClient::from_config(&config);
+        enhance(&client, &config, mode, &draft)
+    })
+    .await
+    .map_err(|error| {
+        let message = format!("增强任务失败：{error}");
+        notify(&app, "prompt-filter", &message);
+        message
+    })?;
+
+    match &outcome {
+        Ok(candidates) => notify(
+            &app,
+            "prompt-filter",
+            &format!("{model} 已生成 {} 个候选", candidates.len()),
+        ),
+        Err(error) => notify(&app, "prompt-filter", &format!("生成失败：{error}")),
+    }
+
+    outcome.map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -323,6 +453,7 @@ fn main() {
             Some(vec!["--hidden"]),
         ))
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _shortcut, event| {
@@ -353,6 +484,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             bootstrap,
             enhance_draft,
+            fetch_models,
             get_config,
             save_config,
             set_hotkey_capture,
@@ -388,5 +520,55 @@ mod tests {
     fn validates_hotkey_syntax() {
         validate_hotkey("CmdOrCtrl+Shift+Space").unwrap();
         assert!(validate_hotkey("not a shortcut").is_err());
+    }
+
+    #[test]
+    fn external_provider_starts_configured_but_unchecked() {
+        let mut config = Config::default();
+        config.model.provider = ModelProvider::OpenAi;
+        config.model.endpoint = "https://api.example.com/v1".to_string();
+        config.model.model = "test-model".to_string();
+        let report = configured_report(&config);
+        assert_eq!(report.provider, ModelProvider::OpenAi);
+        assert_eq!(report.provider_label, "OpenAI Compatible");
+        assert!(!report.checked);
+        assert!(!report.reachable);
+        assert!(report.model_present);
+        assert_eq!(report.api_style, "openai-compatible");
+    }
+
+    #[test]
+    fn checked_ollama_report_keeps_model_presence() {
+        let config = Config::default();
+        let status = ModelStatus {
+            reachable: true,
+            provider: ModelProvider::Ollama,
+            endpoint: config.model.endpoint.clone(),
+            api_style: "ollama-native".to_string(),
+            models: vec![config.model.model.clone()],
+            configured_model_present: true,
+        };
+        let report = checked_report(&config, status);
+        assert!(report.checked);
+        assert!(report.reachable);
+        assert!(report.model_present);
+    }
+
+    #[test]
+    fn checked_report_filters_embedding_models() {
+        let config = Config::default();
+        let status = ModelStatus {
+            reachable: true,
+            provider: ModelProvider::Ollama,
+            endpoint: config.model.endpoint.clone(),
+            api_style: "ollama-native".to_string(),
+            models: vec![
+                config.model.model.clone(),
+                "nomic-embed-text:latest".to_string(),
+            ],
+            configured_model_present: true,
+        };
+        let report = checked_report(&config, status);
+        assert_eq!(report.models, vec![config.model.model.clone()]);
     }
 }

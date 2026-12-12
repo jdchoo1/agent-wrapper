@@ -2,6 +2,7 @@ import { Keyboard } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../lib/api";
+import { formatHotkey, isMac } from "../../lib/hotkey";
 import { cn } from "../../lib/utils";
 
 const MODIFIER_KEYS = new Set([
@@ -42,48 +43,6 @@ const NAMED_KEYS: Record<string, string> = {
   Backquote: "Backquote",
 };
 
-const isMac =
-  typeof navigator !== "undefined" &&
-  /Mac|iPhone|iPad/.test(`${navigator.platform} ${navigator.userAgent}`);
-
-const MODIFIER_LABELS: Record<string, string> = isMac
-  ? {
-      CmdOrCtrl: "⌘",
-      Command: "⌘",
-      Cmd: "⌘",
-      Super: "⌘",
-      Control: "⌃",
-      Ctrl: "⌃",
-      Alt: "⌥",
-      Option: "⌥",
-      Shift: "⇧",
-    }
-  : {
-      CmdOrCtrl: "Ctrl",
-      Command: "Win",
-      Cmd: "Win",
-      Super: "Win",
-      Control: "Ctrl",
-      Ctrl: "Ctrl",
-      Alt: "Alt",
-      Option: "Alt",
-      Shift: "Shift",
-    };
-
-function displayAccelerator(value: string): string {
-  return value
-    .split("+")
-    .map((part) => {
-      if (MODIFIER_LABELS[part]) return MODIFIER_LABELS[part];
-      if (part === "ArrowUp") return "↑";
-      if (part === "ArrowDown") return "↓";
-      if (part === "ArrowLeft") return "←";
-      if (part === "ArrowRight") return "→";
-      return part;
-    })
-    .join(isMac ? " " : " + ");
-}
-
 function keyFromEvent(event: KeyboardEvent): string | null {
   if (/^Key[A-Z]$/.test(event.code)) return event.code.slice(3);
   if (/^Digit[0-9]$/.test(event.code)) return event.code.slice(5);
@@ -95,20 +54,25 @@ function keyFromEvent(event: KeyboardEvent): string | null {
 export function HotkeyRecorder({
   value,
   onChange,
+  onRecordingChange,
 }: {
   value: string;
   onChange: (value: string) => void;
+  onRecordingChange?: (recording: boolean) => void;
 }) {
   const [recording, setRecording] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const activeRef = useRef(false);
   const mountedRef = useRef(true);
+  const onRecordingChangeRef = useRef(onRecordingChange);
+  onRecordingChangeRef.current = onRecordingChange;
 
   const stop = useCallback((message?: string) => {
     if (!activeRef.current) return;
     activeRef.current = false;
     setRecording(false);
+    onRecordingChangeRef.current?.(false);
     setHint(message ?? null);
     buttonRef.current?.blur();
     void api
@@ -129,6 +93,7 @@ export function HotkeyRecorder({
       }
       activeRef.current = true;
       setRecording(true);
+      onRecordingChangeRef.current?.(true);
       setHint("请按下新的组合键，Esc 取消");
       buttonRef.current?.focus();
     } catch (error) {
@@ -168,7 +133,7 @@ export function HotkeyRecorder({
       if (event.shiftKey) parts.push("Shift");
       parts.push(key);
       onChange(parts.join("+"));
-      stop("已记录，点击「保存并立即应用」生效");
+      stop("已记录，自动保存后生效");
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
@@ -187,6 +152,7 @@ export function HotkeyRecorder({
       mountedRef.current = false;
       if (activeRef.current) {
         activeRef.current = false;
+        onRecordingChangeRef.current?.(false);
         void api.setHotkeyCapture(false).catch(() => undefined);
       }
     };
@@ -201,14 +167,14 @@ export function HotkeyRecorder({
         aria-label="录制全局热键"
         onClick={() => void start()}
         className={cn(
-          "flex h-9 items-center justify-between rounded-md border px-3 text-sm outline-none transition-colors",
+          "flex h-9 items-center justify-between rounded-md border px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-1 focus-visible:ring-offset-card",
           recording
             ? "border-primary bg-primary/5 text-foreground ring-1 ring-primary/20"
             : "border-input bg-card text-foreground hover:border-primary/40",
         )}
       >
         <span className={recording ? "animate-pulse" : ""}>
-          {recording ? "请按下组合键…" : displayAccelerator(value)}
+          {recording ? "请按下组合键…" : formatHotkey(value)}
         </span>
         <Keyboard
           size={14}
@@ -216,7 +182,7 @@ export function HotkeyRecorder({
         />
       </button>
       <span className="text-[11px]">
-        {hint ?? "点击后直接按下组合键，Esc 取消；保存后生效。"}
+        {hint ?? "点击后直接按下组合键，Esc 取消；自动保存后生效。"}
       </span>
     </div>
   );

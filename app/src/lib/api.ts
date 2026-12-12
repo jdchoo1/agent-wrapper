@@ -1,10 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export type EnhanceMode = "dev" | "image" | "general";
+export type ModelProvider = "ollama" | "openai";
 
-export interface OllamaConfig {
+export interface ModelConfig {
+  provider: ModelProvider;
   endpoint: string;
   model: string;
+  api_key: string;
   timeout_secs: number;
   temperature: number;
 }
@@ -21,7 +24,7 @@ export interface HotkeyConfig {
 }
 
 export interface Config {
-  ollama: OllamaConfig;
+  model: ModelConfig;
   general: GeneralConfig;
   hotkey: HotkeyConfig;
 }
@@ -31,7 +34,10 @@ export interface Candidate {
   content: string;
 }
 
-export interface OllamaReport {
+export interface ModelReport {
+  provider: ModelProvider;
+  provider_label: string;
+  checked: boolean;
   reachable: boolean;
   endpoint: string;
   api_style: string;
@@ -43,7 +49,7 @@ export interface OllamaReport {
 
 export interface BootstrapStatus {
   config: Config;
-  ollama: OllamaReport;
+  model: ModelReport;
   hotkey_active: boolean;
 }
 
@@ -51,6 +57,8 @@ export const api = {
   bootstrap: () => invoke<BootstrapStatus>("bootstrap"),
   enhance: (draft: string, mode: EnhanceMode) =>
     invoke<Candidate[]>("enhance_draft", { draft, mode }),
+  fetchModels: (model: ModelConfig) =>
+    invoke<ModelReport>("fetch_models", { model }),
   copyToClipboard: (text: string) => invoke<void>("copy_to_clipboard", { text }),
   hideMain: () => invoke<void>("hide_main"),
   getConfig: () => invoke<Config>("get_config"),

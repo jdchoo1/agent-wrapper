@@ -1,4 +1,4 @@
-use crate::config::Config;
+use crate::config::{Config, ModelProvider};
 use crate::error::{PromptFilterError, Result};
 use crate::util::truncate_chars;
 use serde::{Deserialize, Serialize};
@@ -39,45 +39,63 @@ impl Default for ChatOptions {
 }
 
 /// Minimal client abstraction so enhancement can be tested without a live
-/// Ollama instance.
+/// model endpoint.
 pub trait ChatClient {
     fn chat(&self, system: &str, user: &str, options: ChatOptions) -> Result<String>;
     fn list_models(&self) -> Result<Vec<String>>;
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct OllamaStatus {
+pub struct ModelStatus {
     pub reachable: bool,
+    pub provider: ModelProvider,
     pub endpoint: String,
     pub api_style: String,
     pub models: Vec<String>,
     pub configured_model_present: bool,
 }
 
-pub struct OllamaClient {
+pub struct ModelClient {
+    provider: ModelProvider,
     endpoint: String,
     model: String,
+    api_key: Option<String>,
     timeout: Duration,
     agent: ureq::Agent,
 }
 
-impl OllamaClient {
+impl ModelClient {
     pub fn from_config(config: &Config) -> Self {
         Self::new(
-            &config.ollama.endpoint,
-            &config.ollama.model,
-            Duration::from_secs(config.ollama.timeout_secs.max(1)),
+            config.model.provider,
+            &config.model.endpoint,
+            &config.model.model,
+            &config.model.api_key,
+            Duration::from_secs(config.model.timeout_secs.max(1)),
         )
     }
 
-    pub fn new(endpoint: &str, model: &str, timeout: Duration) -> Self {
+    pub fn new(
+        provider: ModelProvider,
+        endpoint: &str,
+        model: &str,
+        api_key: &str,
+        timeout: Duration,
+    ) -> Self {
         let agent = ureq::AgentBuilder::new().timeout(timeout).build();
+        let api_key = api_key.trim();
         Self {
+            provider,
             endpoint: endpoint.trim().trim_end_matches('/').to_string(),
             model: model.trim().to_string(),
+            api_key: (!api_key.is_empty()).then(|| api_key.to_string()),
             timeout,
             agent,
         }
+    }
+
+    pub fn provider(&self) -> ModelProvider {
+        self.provider
     }
 
     pub fn endpoint(&self) -> &str {
@@ -92,16 +110,33 @@ impl OllamaClient {
         self.timeout
     }
 
+    pub fn has_api_key(&self) -> bool {
+        self.api_key.is_some()
+    }
+
     pub fn uses_openai_api(&self) -> bool {
-        let lower = self.endpoint.to_ascii_lowercase();
-        lower.ends_with("/v1") || lower.contains("/v1/")
+        match self.provider {
+            ModelProvider::OpenAi => true,
+            ModelProvider::Ollama => {
+                let lower = self.endpoint.to_ascii_lowercase();
+                lower.ends_with("/v1") || lower.contains("/v1/")
+            }
+        }
     }
 
     fn openai_base(&self) -> String {
-        if self.uses_openai_api() {
-            self.endpoint.clone()
+        let mut base = self.endpoint.as_str();
+        for suffix in ["/chat/completions", "/completions"] {
+            if let Some(stripped) = base.strip_suffix(suffix) {
+                base = stripped;
+                break;
+            }
+        }
+        let base = base.trim_end_matches('/');
+        if base.ends_with("/v1") || base.contains("/v1/") {
+            base.to_string()
         } else {
-            format!("{}/v1", self.endpoint)
+            format!("{base}/v1")
         }
     }
 
@@ -137,10 +172,11 @@ impl OllamaClient {
         }
     }
 
-    pub fn ping(&self) -> Result<OllamaStatus> {
+    pub fn ping(&self) -> Result<ModelStatus> {
         let models = self.list_models()?;
-        Ok(OllamaStatus {
+        Ok(ModelStatus {
             reachable: true,
+            provider: self.provider,
             endpoint: self.endpoint.clone(),
             api_style: self.api_style().to_string(),
             configured_model_present: models
@@ -150,19 +186,35 @@ impl OllamaClient {
         })
     }
 
+    fn authorized_get(&self, url: &str) -> ureq::Request {
+        let request = self.agent.get(url);
+        match self.api_key.as_deref() {
+            Some(key) => request.set("Authorization", &format!("Bearer {key}")),
+            None => request,
+        }
+    }
+
+    fn authorized_post(&self, url: &str) -> ureq::Request {
+        let request = self.agent.post(url);
+        match self.api_key.as_deref() {
+            Some(key) => request.set("Authorization", &format!("Bearer {key}")),
+            None => request,
+        }
+    }
+
     fn get_json(&self, url: &str) -> Result<Value> {
-        match self.agent.get(url).call() {
+        match self.authorized_get(url).call() {
             Ok(response) => response.into_json::<Value>().map_err(|error| {
-                PromptFilterError::Ollama(format!("could not decode response from {url}: {error}"))
+                PromptFilterError::Model(format!("could not decode response from {url}: {error}"))
             }),
             Err(error) => Err(request_error(url, error)),
         }
     }
 
     fn post_json(&self, url: &str, payload: &Value) -> Result<Value> {
-        match self.agent.post(url).send_json(payload) {
+        match self.authorized_post(url).send_json(payload) {
             Ok(response) => response.into_json::<Value>().map_err(|error| {
-                PromptFilterError::Ollama(format!("could not decode response from {url}: {error}"))
+                PromptFilterError::Model(format!("could not decode response from {url}: {error}"))
             }),
             Err(error) => Err(request_error(url, error)),
         }
@@ -177,13 +229,13 @@ fn request_error(url: &str, error: ureq::Error) -> PromptFilterError {
                 .unwrap_or_default()
                 .replace(['\n', '\r'], " ");
             let body = truncate_chars(body.trim(), 400);
-            PromptFilterError::Ollama(format!("{url} returned HTTP {status}: {body}"))
+            PromptFilterError::Model(format!("{url} returned HTTP {status}: {body}"))
         }
-        other => PromptFilterError::Ollama(format!("{url}: {other}")),
+        other => PromptFilterError::Model(format!("{url}: {other}")),
     }
 }
 
-impl OllamaClient {
+impl ModelClient {
     /// Send a full message array (system/user/assistant/tool).
     pub fn chat_messages(&self, messages: &[ChatMessage], options: ChatOptions) -> Result<String> {
         let model = options.model.clone().unwrap_or_else(|| self.model.clone());
@@ -222,7 +274,7 @@ impl OllamaClient {
 
         let response = self.post_json(&url, &payload)?;
         extract_chat_content(&response).ok_or_else(|| {
-            PromptFilterError::Ollama(format!(
+            PromptFilterError::Model(format!(
                 "response from {url} did not contain assistant content: {}",
                 truncate_chars(&response.to_string(), 400)
             ))
@@ -230,7 +282,7 @@ impl OllamaClient {
     }
 }
 
-impl ChatClient for OllamaClient {
+impl ChatClient for ModelClient {
     fn chat(&self, system: &str, user: &str, options: ChatOptions) -> Result<String> {
         self.chat_messages(
             &[
@@ -273,7 +325,7 @@ fn extract_chat_content(response: &Value) -> Option<String> {
     // Prefer the final answer. Ollama reasoning models such as Qwen3 may emit
     // `message.thinking` while `message.content` is still empty when the
     // generation budget is exhausted. Falling back to the reasoning text keeps
-    // the wrapper useful instead of failing with "no candidates".
+    // the enhancer useful instead of failing with "no candidates".
     for pointer in ["/message/content", "/choices/0/message/content"] {
         if let Some(content) = response.pointer(pointer).and_then(Value::as_str) {
             if !content.trim().is_empty() {
@@ -302,24 +354,65 @@ mod tests {
     use super::*;
 
     #[test]
-    fn detects_openai_style_endpoints() {
-        let native = OllamaClient::new(
+    fn ollama_native_uses_native_urls() {
+        let client = ModelClient::new(
+            ModelProvider::Ollama,
             "http://localhost:11434",
             "qwen3.5:9b",
+            "",
             Duration::from_secs(1),
         );
-        assert!(!native.uses_openai_api());
-        assert_eq!(native.chat_url(), "http://localhost:11434/api/chat");
+        assert!(!client.uses_openai_api());
+        assert_eq!(client.chat_url(), "http://localhost:11434/api/chat");
+        assert_eq!(client.models_url(), "http://localhost:11434/api/tags");
+    }
 
-        let openai = OllamaClient::new(
+    #[test]
+    fn ollama_v1_endpoint_uses_openai_api() {
+        let client = ModelClient::new(
+            ModelProvider::Ollama,
             "http://localhost:11434/v1/",
             "qwen3.5:9b",
+            "",
             Duration::from_secs(1),
         );
-        assert!(openai.uses_openai_api());
+        assert!(client.uses_openai_api());
         assert_eq!(
-            openai.chat_url(),
+            client.chat_url(),
             "http://localhost:11434/v1/chat/completions"
+        );
+    }
+
+    #[test]
+    fn openai_provider_appends_v1_when_missing() {
+        let client = ModelClient::new(
+            ModelProvider::OpenAi,
+            "https://api.deepseek.com",
+            "deepseek-chat",
+            "sk-test",
+            Duration::from_secs(1),
+        );
+        assert!(client.uses_openai_api());
+        assert!(client.has_api_key());
+        assert_eq!(
+            client.chat_url(),
+            "https://api.deepseek.com/v1/chat/completions"
+        );
+        assert_eq!(client.models_url(), "https://api.deepseek.com/v1/models");
+    }
+
+    #[test]
+    fn openai_provider_strips_full_chat_path() {
+        let client = ModelClient::new(
+            ModelProvider::OpenAi,
+            "https://api.openai.com/v1/chat/completions",
+            "gpt-4o-mini",
+            "",
+            Duration::from_secs(1),
+        );
+        assert_eq!(
+            client.chat_url(),
+            "https://api.openai.com/v1/chat/completions"
         );
     }
 

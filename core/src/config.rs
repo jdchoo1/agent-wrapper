@@ -3,37 +3,83 @@ use crate::util::{atomic_write, home_dir, read_optional};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-pub const DEFAULT_ENDPOINT: &str = "http://localhost:11434";
+pub const DEFAULT_OLLAMA_ENDPOINT: &str = "http://localhost:11434";
+pub const DEFAULT_OPENAI_ENDPOINT: &str = "https://api.openai.com/v1";
 pub const DEFAULT_MODEL: &str = "qwen3:8b";
 pub const DEFAULT_HOTKEY: &str = "CmdOrCtrl+Shift+Space";
 pub const DEFAULT_CANDIDATE_COUNT: usize = 3;
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Config {
-    pub ollama: OllamaConfig,
-    pub general: GeneralConfig,
-    pub hotkey: HotkeyConfig,
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ModelProvider {
+    /// Ollama native API or its OpenAI-compatible endpoint.
+    #[default]
+    Ollama,
+    /// Any OpenAI-compatible chat-completions provider.
+    OpenAi,
+}
+
+impl ModelProvider {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Ollama => "ollama",
+            Self::OpenAi => "openai",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Ollama => "Ollama",
+            Self::OpenAi => "OpenAI Compatible",
+        }
+    }
+
+    pub fn from_key(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "ollama" => Some(Self::Ollama),
+            "openai" | "openai-compatible" | "openai_compatible" => Some(Self::OpenAi),
+            _ => None,
+        }
+    }
+
+    pub fn default_endpoint(self) -> &'static str {
+        match self {
+            Self::Ollama => DEFAULT_OLLAMA_ENDPOINT,
+            Self::OpenAi => DEFAULT_OPENAI_ENDPOINT,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
-pub struct OllamaConfig {
+pub struct ModelConfig {
+    pub provider: ModelProvider,
     pub endpoint: String,
     pub model: String,
+    pub api_key: String,
     pub timeout_secs: u64,
     pub temperature: f32,
 }
 
-impl Default for OllamaConfig {
+impl Default for ModelConfig {
     fn default() -> Self {
         Self {
-            endpoint: DEFAULT_ENDPOINT.to_string(),
+            provider: ModelProvider::Ollama,
+            endpoint: DEFAULT_OLLAMA_ENDPOINT.to_string(),
             model: DEFAULT_MODEL.to_string(),
+            api_key: String::new(),
             timeout_secs: 120,
             temperature: 0.7,
         }
     }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Config {
+    pub model: ModelConfig,
+    pub general: GeneralConfig,
+    pub hotkey: HotkeyConfig,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -109,6 +155,38 @@ impl Default for HotkeyConfig {
     }
 }
 
+#[derive(Debug, Deserialize, Default)]
+#[serde(default)]
+struct StoredConfig {
+    model: Option<ModelConfig>,
+    ollama: Option<LegacyOllamaConfig>,
+    general: GeneralConfig,
+    hotkey: HotkeyConfig,
+}
+
+#[derive(Debug, Deserialize, Default)]
+#[serde(default)]
+struct LegacyOllamaConfig {
+    endpoint: Option<String>,
+    model: Option<String>,
+    timeout_secs: Option<u64>,
+    temperature: Option<f32>,
+}
+
+impl From<LegacyOllamaConfig> for ModelConfig {
+    fn from(value: LegacyOllamaConfig) -> Self {
+        let defaults = Self::default();
+        Self {
+            provider: ModelProvider::Ollama,
+            endpoint: value.endpoint.unwrap_or(defaults.endpoint),
+            model: value.model.unwrap_or(defaults.model),
+            api_key: String::new(),
+            timeout_secs: value.timeout_secs.unwrap_or(defaults.timeout_secs),
+            temperature: value.temperature.unwrap_or(defaults.temperature),
+        }
+    }
+}
+
 impl Config {
     pub fn data_dir() -> Result<PathBuf> {
         if let Ok(value) = std::env::var("PROMPT_FILTER_HOME") {
@@ -131,10 +209,22 @@ impl Config {
         Ok(Self::data_dir()?.join("config.toml"))
     }
 
+    fn from_contents(contents: &str) -> Result<Self> {
+        let stored: StoredConfig = toml::from_str(contents)?;
+        let model = stored
+            .model
+            .unwrap_or_else(|| stored.ollama.map(ModelConfig::from).unwrap_or_default());
+        Ok(Self {
+            model,
+            general: stored.general,
+            hotkey: stored.hotkey,
+        })
+    }
+
     pub fn load(explicit: Option<&Path>) -> Result<Self> {
         let path = Self::resolve_config_path(explicit)?;
         let mut config = match read_optional(&path)? {
-            Some(contents) => toml::from_str(&contents).map_err(|error| {
+            Some(contents) => Self::from_contents(&contents).map_err(|error| {
                 PromptFilterError::Config(format!("could not parse {}: {error}", path.display()))
             })?,
             None => Self::default(),
@@ -149,6 +239,12 @@ impl Config {
         let path = Self::resolve_config_path(explicit)?;
         let contents = toml::to_string_pretty(self)?;
         atomic_write(&path, contents.as_bytes())?;
+        // API keys live in this file; keep it private to the current user.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+        }
         Ok(path)
     }
 
@@ -159,14 +255,33 @@ impl Config {
     }
 
     pub fn apply_env_overrides(&mut self) {
-        if let Ok(value) = std::env::var("PROMPT_FILTER_OLLAMA_ENDPOINT") {
-            if !value.trim().is_empty() {
-                self.ollama.endpoint = value;
+        if let Ok(value) = std::env::var("PROMPT_FILTER_PROVIDER") {
+            if let Some(provider) = ModelProvider::from_key(&value) {
+                self.model.provider = provider;
             }
         }
-        if let Ok(value) = std::env::var("PROMPT_FILTER_OLLAMA_MODEL") {
+        for key in [
+            "PROMPT_FILTER_MODEL_ENDPOINT",
+            "PROMPT_FILTER_OLLAMA_ENDPOINT",
+        ] {
+            if let Ok(value) = std::env::var(key) {
+                if !value.trim().is_empty() {
+                    self.model.endpoint = value;
+                    break;
+                }
+            }
+        }
+        for key in ["PROMPT_FILTER_MODEL", "PROMPT_FILTER_OLLAMA_MODEL"] {
+            if let Ok(value) = std::env::var(key) {
+                if !value.trim().is_empty() {
+                    self.model.model = value;
+                    break;
+                }
+            }
+        }
+        if let Ok(value) = std::env::var("PROMPT_FILTER_MODEL_API_KEY") {
             if !value.trim().is_empty() {
-                self.ollama.model = value;
+                self.model.api_key = value;
             }
         }
         if let Ok(value) = std::env::var("PROMPT_FILTER_VARIANT_COUNT") {
@@ -182,20 +297,20 @@ impl Config {
     }
 
     pub fn validate(&self) -> Result<()> {
-        let endpoint = self.ollama.endpoint.trim();
+        let endpoint = self.model.endpoint.trim();
         if endpoint.is_empty() {
             return Err(PromptFilterError::Config(
-                "ollama.endpoint must not be empty".into(),
+                "model.endpoint must not be empty".into(),
             ));
         }
         if !(endpoint.starts_with("http://") || endpoint.starts_with("https://")) {
             return Err(PromptFilterError::Config(
-                "ollama.endpoint must start with http:// or https://".into(),
+                "model.endpoint must start with http:// or https://".into(),
             ));
         }
-        if self.ollama.model.trim().is_empty() {
+        if self.model.model.trim().is_empty() {
             return Err(PromptFilterError::Config(
-                "ollama.model must not be empty".into(),
+                "model.model must not be empty".into(),
             ));
         }
         if self.general.candidate_count == 0 || self.general.candidate_count > 9 {
@@ -208,9 +323,9 @@ impl Config {
                 "hotkey.enhance must not be empty".into(),
             ));
         }
-        if self.ollama.timeout_secs == 0 {
+        if self.model.timeout_secs == 0 {
             return Err(PromptFilterError::Config(
-                "ollama.timeout_secs must be greater than 0".into(),
+                "model.timeout_secs must be greater than 0".into(),
             ));
         }
         Ok(())
@@ -227,15 +342,74 @@ mod tests {
         config.validate().unwrap();
         assert_eq!(config.general.candidate_count, 3);
         assert_eq!(config.general.mode, EnhanceMode::Dev);
+        assert_eq!(config.model.provider, ModelProvider::Ollama);
         assert!(config.hotkey.enabled);
     }
 
     #[test]
     fn toml_roundtrip() {
-        let config = Config::default();
+        let mut config = Config::default();
+        config.model.provider = ModelProvider::OpenAi;
+        config.model.endpoint = DEFAULT_OPENAI_ENDPOINT.to_string();
+        config.model.model = "gpt-4o-mini".to_string();
+        config.model.api_key = "test-key".to_string();
         let encoded = toml::to_string_pretty(&config).unwrap();
         let decoded: Config = toml::from_str(&encoded).unwrap();
         assert_eq!(config, decoded);
+    }
+
+    #[test]
+    fn migrates_legacy_ollama_config() {
+        let config = Config::from_contents(
+            r#"
+[ollama]
+endpoint = "http://127.0.0.1:11434"
+model = "qwen3:8b"
+timeout_secs = 90
+temperature = 0.4
+[general]
+candidate_count = 5
+mode = "image"
+[hotkey]
+enabled = true
+enhance = "CmdOrCtrl+Shift+P"
+[integrations]
+shell = true
+"#,
+        )
+        .unwrap();
+        config.validate().unwrap();
+        assert_eq!(config.model.provider, ModelProvider::Ollama);
+        assert_eq!(config.model.endpoint, "http://127.0.0.1:11434");
+        assert_eq!(config.model.model, "qwen3:8b");
+        assert_eq!(config.model.timeout_secs, 90);
+        assert_eq!(config.model.temperature, 0.4);
+        assert_eq!(config.general.candidate_count, 5);
+        assert_eq!(config.general.mode, EnhanceMode::Image);
+    }
+
+    #[test]
+    fn parses_external_provider_config() {
+        let config = Config::from_contents(
+            r#"
+[model]
+provider = "openai"
+endpoint = "https://api.openai.com/v1"
+model = "gpt-4o-mini"
+api_key = "sk-test"
+[general]
+candidate_count = 3
+mode = "dev"
+[hotkey]
+enabled = true
+enhance = "CmdOrCtrl+Shift+Space"
+"#,
+        )
+        .unwrap();
+        config.validate().unwrap();
+        assert_eq!(config.model.provider, ModelProvider::OpenAi);
+        assert_eq!(config.model.endpoint, DEFAULT_OPENAI_ENDPOINT);
+        assert_eq!(config.model.api_key, "sk-test");
     }
 
     #[test]
@@ -247,23 +421,19 @@ mod tests {
     }
 
     #[test]
-    fn legacy_fields_are_ignored() {
-        let config: Config = toml::from_str(
-            r#"
-[ollama]
-endpoint = "http://localhost:11434"
-model = "qwen3:8b"
-[general]
-candidate_count = 3
-[hotkey]
-enabled = true
-enhance = "CmdOrCtrl+Shift+Space"
-[integrations]
-shell = true
-"#,
-        )
-        .unwrap();
-        config.validate().unwrap();
-        assert_eq!(config.general.mode, EnhanceMode::Dev);
+    fn parses_provider_keys() {
+        assert_eq!(
+            ModelProvider::from_key("ollama"),
+            Some(ModelProvider::Ollama)
+        );
+        assert_eq!(
+            ModelProvider::from_key(" OPENAI "),
+            Some(ModelProvider::OpenAi)
+        );
+        assert_eq!(
+            ModelProvider::from_key("openai-compatible"),
+            Some(ModelProvider::OpenAi)
+        );
+        assert_eq!(ModelProvider::from_key("unknown"), None);
     }
 }

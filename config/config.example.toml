@@ -1,10 +1,22 @@
 # Copy this file to ~/.prompt-filter/config.toml
 
-[ollama]
+[model]
+# ollama | openai
+provider = "ollama"
 endpoint = "http://localhost:11434"
 model = "qwen3:8b"
+api_key = ""
 timeout_secs = 120
 temperature = 0.7
+
+# External OpenAI-compatible alternative:
+# [model]
+# provider = "openai"
+# endpoint = "https://api.openai.com/v1"
+# model = "gpt-4o-mini"
+# api_key = "sk-..."
+# timeout_secs = 120
+# temperature = 0.7
 
 [general]
 # Number of enhanced candidates (1-9).

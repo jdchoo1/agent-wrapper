@@ -1,13 +1,15 @@
 # prompt-filter
 
-> **Refine your prompt locally, before you press Enter.**
+> **Refine your prompt, before you press Enter.**
 
-prompt-filter 是一个本地前置提示词增强器。你在 Claude、Codex、dsh 等 Agent 的输入框里写完口语化草稿后，不直接回车，而是按一个全局热键：
+prompt-filter 是一个前置提示词增强器。你在 Claude、Codex、dsh 等 Agent 的输入框里写完口语化草稿后，不直接回车，而是按一个全局热键：
 
 ```text
-输入草稿 → 按热键 → 本地 Ollama 生成 N 个增强候选
+输入草稿 → 按热键 → 模型 Provider 生成 N 个增强候选
 → 数字键选一个 → 写回剪贴板 → 粘贴后回车发送
 ```
+
+模型 Provider 可以是本地 Ollama，也可以是任意 OpenAI-compatible 外部服务。
 
 它不会注入 Agent、不会包装终端、不会自动发送。选择权始终在你手里。
 
@@ -61,19 +63,23 @@ prompt-filter 是一个本地前置提示词增强器。你在 Claude、Codex、
 
 - Rust stable（1.82+）
 - Node 24 + pnpm 12
-- [Ollama](https://ollama.com/) 正在运行，并已拉取一个本地模型：
+- 模型来源二选一：
+  - 本地/自托管 [Ollama](https://ollama.com/)，并已拉取一个模型
+  - 任意 OpenAI-compatible Provider（Base URL、模型名、API Key）
 
 ```bash
+# 仅使用本地 Ollama 时
 ollama pull qwen3:8b
 ```
 
-prompt-filter 不打包模型，只通过 HTTP 调用你配置的端点。
+prompt-filter 不打包模型，只通过 HTTP 调用你配置的 Provider。
 
 ## 开发与构建
 
 ```bash
 scripts/build-app.sh   # 打包桌面应用
 scripts/smoke-test.sh  # fmt + clippy + tests + 前端构建
+scripts/generate-icon.py  # 重新生成像素猫头鹰应用图标（PNG/ICNS/ICO）
 ```
 
 或手动：
@@ -87,14 +93,25 @@ pnpm tauri build    # 打包
 
 ## 配置
 
-首次启动会检测 Ollama，自动选择一个可用的聊天模型（跳过 embedding 模型），并写入 `~/.prompt-filter/config.toml`：
+配置写入 `~/.prompt-filter/config.toml`。使用 Ollama 时首次启动会自动选择一个可用的聊天模型（跳过 embedding 模型）；外部 Provider 需在设置页手动配置并测试连接：
 
 ```toml
-[ollama]
+[model]
+provider = "ollama"   # ollama | openai
 endpoint = "http://localhost:11434"
 model = "qwen3:8b"
+api_key = ""
 timeout_secs = 120
 temperature = 0.7
+
+# 外部 Provider 示例（替换上面的 [model] 段）：
+# [model]
+# provider = "openai"
+# endpoint = "https://api.openai.com/v1"
+# model = "gpt-4o-mini"
+# api_key = "sk-..."
+# timeout_secs = 120
+# temperature = 0.7
 
 [general]
 candidate_count = 3
@@ -106,9 +123,15 @@ enabled = true
 enhance = "CmdOrCtrl+Shift+Space"
 ```
 
-设置页可直接修改 endpoint、模型、候选数量和默认模式。全局热键是录制控件：点击后直接按下想要的组合键（无需输入字符），`Esc` 取消，保存后生效。
+设置页可切换 Provider、修改 Endpoint/Base URL、模型、API Key、候选数量和默认模式；选择或输入后自动保存，无需手动提交。全局热键是录制控件：点击后直接按下想要的组合键（无需输入字符），`Esc` 取消，自动保存后生效。
+
+API Key 只保存在本地 `config.toml`，Unix 下文件权限为 `0600`，不会写入日志。
+
+生成请求在后台线程执行，界面不会卡死；生成期间会显示计时和运行状态，完成或失败时会发送系统通知。
 
 ## 使用
+
+> 重要：全局热键读取的是**剪贴板**，不是当前输入框里尚未发送的文字。Claude Code 是终端 TUI，除非接入 PTY wrapper，否则系统层面无法读取它的输入缓冲区；所以请先复制草稿。
 
 1. 在任意 Agent 输入框里写口语化草稿；
 2. 复制草稿（或选中后复制），按全局热键；
@@ -124,8 +147,8 @@ enhance = "CmdOrCtrl+Shift+Space"
 core/                      # MIT
   src/config.rs            # 配置与模式
   src/meta_prompt.rs       # meta-prompt + LangGPT 模板
-  src/enhance.rs           # Ollama 调用 + N 候选解析
-  src/ollama.rs            # Ollama / OpenAI-compatible 客户端
+  src/enhance.rs           # 模型调用 + N 候选解析
+  src/model.rs             # Ollama / OpenAI-compatible Provider 客户端
   templates/               # LangGPT 结构、meta-prompt、许可证
 app/                       # Tauri 2 + React + Tailwind
   src-tauri/src/main.rs    # 热键、剪贴板、托盘、命令
@@ -139,11 +162,12 @@ app/                       # Tauri 2 + React + Tailwind
 - 目前是「复制草稿 → 热键 → 候选 → 手动粘贴」，不是系统级 Enter 劫持；
 - 自动粘贴尚未实现；跨平台自动粘贴需要 Accessibility / UI Automation 权限；
 - macOS 包默认未签名/未公证，首次打开会触发系统提示；
-- 候选质量依赖本地模型；建议 7B–9B 级别模型；
-- 热键会读取当前剪贴板并发送给你配置的 Ollama 端点；请只配置可信端点，敏感内容不要留在剪贴板里。
+- 候选质量依赖所用模型；本地 Ollama 建议 7B–9B 级别模型；
+- 热键会读取当前剪贴板并发送给你配置的 Provider；如果切换到外部 Provider，剪贴板内容会发送到该外部服务，请只配置可信端点；
+- 外部 Provider 的连通性需要点击「获取模型列表」；测试依赖 OpenAI-compatible `/models` 接口，部分 Provider 不提供。
 
-## 第三方与许可证
+## 鸣谢与许可证
 
 - 主仓库代码：MIT。
-- `core/templates/langgpt_dev.md` 改编自 [LangGPT](https://github.com/langgptai/LangGPT)（Apache-2.0），许可证见 `core/templates/LICENSE-APACHE-2.0`。
-- Meta-prompt 为独立编写，仅参考 prompt-optimizer 等工具的提示词优化原则，不包含其 AGPL-3.0 文本。
+- 结构化提示词模板（`core/templates/langgpt_dev.md`、`langgpt_image.md`）改编自 [LangGPT](https://github.com/langgptai/LangGPT)（作者：云中江树，Apache-2.0），感谢该项目对结构化提示词方法的贡献；许可证见 `core/templates/LICENSE-APACHE-2.0`。
+- Meta-prompt 与候选解析为独立实现。
