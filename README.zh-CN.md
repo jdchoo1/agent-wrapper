@@ -101,7 +101,7 @@ macOS 构建目前未签名、未公证。如果首次打开被 Gatekeeper 拦�
 - **OpenAI-compatible：** 填写 Base URL、模型名和 API Key；缺少 `/v1` 时会自动补齐。
 
 配置文件位于 `~/.agent-wrapper/config.toml`，设置修改后自动保存。界面语言和托盘菜单可在
-**设置 → 增强设置 → 界面语言** 中切换中英文。
+**设置 → 增强设置 → 界面语言** 中切换中英文。**设置 → 维护 → 清理缓存** 会删除本地历史/缓存并重置配置文件。
 
 从旧版项目名升级时，首次启动会把 `~/.prompt-filter` 数据迁移到
 `~/.agent-wrapper`；旧的 `PROMPT_FILTER_*` 环境变量仍然兼容。
@@ -167,7 +167,7 @@ enhance = "CmdOrCtrl+Shift+Space"
 [docs/USAGE.md](docs/USAGE.md)。
 
 <p align="center">
-  <img src="docs/assets/screenshot-settings.zh-CN.png" width="820" alt="agent-wrapper 中文设置页：模型 Provider、候选数量、默认模式、界面语言、全局热键、Agent 上下文、开机自启和自动增强" />
+  <img src="docs/assets/screenshot-settings.zh-CN.png" width="820" alt="agent-wrapper 中文设置页：模型 Provider、候选数量、默认模式、界面语言、全局热键、Agent 上下文、开机自启、自动增强和缓存清理" />
 </p>
 
 ## 上下文与隐私

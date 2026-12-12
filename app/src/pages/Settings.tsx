@@ -8,6 +8,7 @@ import {
   List,
   Loader2,
   SlidersHorizontal,
+  Trash2,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -160,6 +161,8 @@ export function Settings({
   const [showKey, setShowKey] = useState(false);
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [clearOpen, setClearOpen] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [capturingHotkey, setCapturingHotkey] = useState(false);
   const savedConfigRef = useRef<Config>(status.config);
   const configRef = useRef(config);
@@ -256,13 +259,16 @@ export function Settings({
   );
 
   useEffect(() => {
-    if (!helpOpen) return;
+    if (!helpOpen && !clearOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setHelpOpen(false);
+      if (event.key === "Escape") {
+        setHelpOpen(false);
+        setClearOpen(false);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [helpOpen]);
+  }, [helpOpen, clearOpen]);
 
   const patchConnection = (patch: Partial<ModelConfig>) => {
     setFetchReport(null);
@@ -322,6 +328,20 @@ export function Settings({
       toast.error(String(error));
     } finally {
       setFetching(false);
+    }
+  };
+
+  const clearCache = async () => {
+    setClearing(true);
+    try {
+      await api.clearCache();
+      setClearOpen(false);
+      toast.success(t("cacheCleared"));
+      onRefreshRef.current();
+    } catch (error) {
+      toast.error(String(error));
+    } finally {
+      setClearing(false);
     }
   };
 
@@ -616,6 +636,26 @@ export function Settings({
         </CardContent>
       </Card>
 
+      <Card className="rounded-lg">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Trash2 size={16} className="text-primary" />
+            {t("maintenanceTitle")}
+          </CardTitle>
+          <CardDescription>{t("cacheDesc")}</CardDescription>
+        </CardHeader>
+        <CardContent className="px-5 pb-4 pt-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setClearOpen(true)}
+          >
+            <Trash2 size={13} />
+            {t("clearCache")}
+          </Button>
+        </CardContent>
+      </Card>
+
       <div
         className="flex min-h-4 items-center justify-end gap-1.5 text-[11px] text-muted-foreground"
         aria-live="polite"
@@ -700,6 +740,72 @@ export function Settings({
             <div className="mt-5 flex justify-end">
               <Button size="sm" onClick={() => setHelpOpen(false)}>
                 {t("gotIt")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {clearOpen && (
+        <div
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !clearing) {
+              setClearOpen(false);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clear-cache-title"
+            className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-500">
+                <Trash2 size={18} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 id="clear-cache-title" className="text-sm font-semibold">
+                  {t("clearCacheConfirmTitle")}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {t("clearCacheConfirmBody")}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={t("close")}
+                disabled={clearing}
+                onClick={() => setClearOpen(false)}
+                className="rounded p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={clearing}
+                onClick={() => setClearOpen(false)}
+              >
+                {t("cancel")}
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={clearing}
+                onClick={() => void clearCache()}
+              >
+                {clearing ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <Trash2 size={12} />
+                )}
+                {t("clear")}
               </Button>
             </div>
           </div>

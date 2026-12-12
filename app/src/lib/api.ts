@@ -126,4 +126,5 @@ export const api = {
   setHotkeyCapture: (active: boolean) =>
     invoke<void>("set_hotkey_capture", { active }),
   openDataDir: () => invoke<void>("open_data_dir"),
+  clearCache: () => invoke<void>("clear_cache"),
 };

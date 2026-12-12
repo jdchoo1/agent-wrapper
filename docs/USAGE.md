@@ -200,4 +200,11 @@ request and suppresses the completion notification.
 - API keys remain in the local config file and are not included in context.
 - Session bridge tokens are local and bound to loopback only.
 
+## Maintenance
+
+**Settings → Maintenance → Clear cache** removes the local history file, the
+old library/templates directories, pending automatic-enhancement requests and
+`config.toml`. Model, hotkey and other settings return to their defaults, so
+reconfigure the model after clearing. Active `aw` sessions are not affected.
+
 For troubleshooting, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

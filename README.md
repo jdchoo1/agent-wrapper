@@ -113,7 +113,8 @@ Open **Settings → Model configuration**:
 
 The default config lives at `~/.agent-wrapper/config.toml`. Settings save
 automatically. Switch the app and tray menu between 中文 and English under
-**Settings → Enhancement settings → Language**.
+**Settings → Enhancement settings → Language**. **Settings → Maintenance →
+Clear cache** removes local history/cache and resets the configuration file.
 
 Upgrading from the old project name? Existing `~/.prompt-filter` data is
 migrated to `~/.agent-wrapper` on first launch, and legacy `PROMPT_FILTER_*`
@@ -182,7 +183,7 @@ The full provider matrix, terminal wrapper options, fallback behavior and
 privacy notes are in [docs/USAGE.md](docs/USAGE.md).
 
 <p align="center">
-  <img src="docs/assets/screenshot-settings.en.png" width="820" alt="agent-wrapper settings (English): model provider, candidate count, default mode, language, global hotkey, agent context, autostart and automatic enhancement" />
+  <img src="docs/assets/screenshot-settings.en.png" width="820" alt="agent-wrapper settings (English): model provider, candidate count, default mode, language, global hotkey, agent context, autostart, automatic enhancement and cache maintenance" />
 </p>
 
 ## Context and privacy
