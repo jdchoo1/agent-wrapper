@@ -19,6 +19,48 @@ pub enum ModelProvider {
     OpenAi,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Language {
+    /// Simplified Chinese interface.
+    #[default]
+    Zh,
+    /// English interface.
+    En,
+}
+
+impl Language {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Zh => "zh",
+            Self::En => "en",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Zh => "中文",
+            Self::En => "English",
+        }
+    }
+
+    pub fn from_key(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "zh" | "zh-cn" | "zh_cn" | "chinese" => Some(Self::Zh),
+            "en" | "en-us" | "en_us" | "english" => Some(Self::En),
+            _ => None,
+        }
+    }
+
+    /// Pick the matching string for the current interface language.
+    pub fn pick<'a>(self, zh: &'a str, en: &'a str) -> &'a str {
+        match self {
+            Self::Zh => zh,
+            Self::En => en,
+        }
+    }
+}
+
 impl ModelProvider {
     pub fn key(self) -> &'static str {
         match self {
@@ -128,6 +170,9 @@ pub struct GeneralConfig {
     pub mode: EnhanceMode,
     pub auto_start: bool,
     pub include_agent_context: bool,
+    pub language: Language,
+    /// Generate candidates after the user stops typing in an `aw` session.
+    pub auto_idle: bool,
 }
 
 impl Default for GeneralConfig {
@@ -137,6 +182,8 @@ impl Default for GeneralConfig {
             mode: EnhanceMode::Dev,
             auto_start: true,
             include_agent_context: true,
+            language: Language::Zh,
+            auto_idle: false,
         }
     }
 }
@@ -369,6 +416,8 @@ mod tests {
         assert_eq!(config.general.mode, EnhanceMode::Dev);
         assert_eq!(config.model.provider, ModelProvider::Ollama);
         assert!(config.general.include_agent_context);
+        assert_eq!(config.general.language, Language::Zh);
+        assert!(!config.general.auto_idle);
         assert!(config.hotkey.enabled);
     }
 
@@ -444,6 +493,30 @@ enhance = "CmdOrCtrl+Shift+Space"
         assert_eq!(EnhanceMode::from_key(" IMAGE "), Some(EnhanceMode::Image));
         assert_eq!(EnhanceMode::from_key("general"), Some(EnhanceMode::General));
         assert_eq!(EnhanceMode::from_key("unknown"), None);
+    }
+
+    #[test]
+    fn parses_language_keys() {
+        assert_eq!(Language::from_key("zh"), Some(Language::Zh));
+        assert_eq!(Language::from_key(" EN "), Some(Language::En));
+        assert_eq!(Language::from_key("zh-cn"), Some(Language::Zh));
+        assert_eq!(Language::from_key("unknown"), None);
+    }
+
+    #[test]
+    fn parses_language_from_toml() {
+        let config = Config::from_contents(
+            r#"
+[model]
+provider = "ollama"
+endpoint = "http://localhost:11434"
+model = "qwen3:8b"
+[general]
+language = "en"
+"#,
+        )
+        .unwrap();
+        assert_eq!(config.general.language, Language::En);
     }
 
     #[test]

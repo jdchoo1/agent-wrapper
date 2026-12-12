@@ -7,6 +7,8 @@ Thanks for using agent-wrapper. Please use the channel that matches your request
 | Bug report | [Open a bug report](https://github.com/jdchoo1/agent-wrapper/issues/new?template=bug_report.yml) |
 | Feature request | [Open a feature request](https://github.com/jdchoo1/agent-wrapper/issues/new?template=feature_request.yml) |
 | Usage questions | Read [docs/USAGE.md](docs/USAGE.md), [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md), or start a discussion if Discussions are enabled |
+| Guides and examples | [Website](https://jdchoo1.github.io/agent-wrapper/), [case gallery](https://jdchoo1.github.io/agent-wrapper/cases.html), [prompt craft](https://jdchoo1.github.io/agent-wrapper/guides.html) |
+| A small first task | [Starter tasks](CONTRIBUTING.md#starter-tasks) |
 | Security vulnerability | Follow [SECURITY.md](SECURITY.md); do not open a public issue |
 | Contributing | Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
 

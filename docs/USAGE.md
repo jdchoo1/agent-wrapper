@@ -44,7 +44,7 @@ pnpm tauri dev
 ### Install the terminal wrapper
 
 ```bash
-cargo install --path agent-wrapper
+cargo install --path wrapper
 aw --help
 ```
 
@@ -80,6 +80,8 @@ candidate_count = 3
 mode = "dev"        # dev | image | general
 auto_start = true
 include_agent_context = true
+language = "en"     # zh | en
+auto_idle = false   # generate candidates after a typing pause
 
 [hotkey]
 enabled = true
@@ -87,7 +89,9 @@ enhance = "CmdOrCtrl+Shift+Space"
 ```
 
 The file lives at `~/.agent-wrapper/config.toml`. On Unix it is written with
-`0600` permissions.
+`0600` permissions. The interface and tray menu can be switched between 中文
+and English under **Settings → Enhancement settings → Language**; the choice is
+saved as `general.language` (`zh` or `en`).
 
 Upgrading from the old project name? Existing `~/.prompt-filter` data is
 migrated to `~/.agent-wrapper` on first launch, and legacy `PROMPT_FILTER_*`
@@ -115,6 +119,23 @@ Then:
 
 The hotkey uses the most recently active `aw` session. If no recent session is
 available, or the input mirror is not reliable, it falls back to the clipboard.
+
+### Automatic enhancement
+
+**Enhance when idle** (`general.auto_idle`) can trigger enhancement without the
+hotkey. It requires the desktop app to be running and is disabled by default:
+~2.5 seconds after typing stops, candidates are generated and shown. Enter is
+never intercepted; if you send the draft first, the stale candidates are
+discarded. Each distinct draft is enhanced only once — focus, mouse and terminal
+response events do not re-trigger it, and you can edit the draft to trigger it
+again. After a candidate is injected, idle enhancement pauses until the input is
+cleared or sent, so appending to an injected candidate does not regenerate it.
+It only acts on the current `aw` session and never sends a prompt automatically.
+
+While a terminal session is active, the draft panel mirrors the terminal input
+and is read-only — edit the draft in the terminal. If the terminal draft changes,
+stale candidates are cleared, and a candidate is never injected over a draft that
+no longer matches what was enhanced.
 
 ### What the wrapper can read
 
@@ -173,10 +194,18 @@ request and suppresses the completion notification.
 - Clipboard content is sent to the configured model provider only when you
   trigger enhancement.
 - With a terminal session, the current input or selected draft is sent.
-- Agent context is optional. When enabled, recent conversation text and git
-  state can be sent to the provider. Disable **Read agent context** if that is
-  not acceptable, especially with an external provider.
+- Context association is optional. When enabled, recent conversation text and
+  git state can be sent to the provider. Disable **Context association** if that
+  is not acceptable, especially with an external provider. The app shows the
+  exact context sent to the model after each generation.
 - API keys remain in the local config file and are not included in context.
 - Session bridge tokens are local and bound to loopback only.
+
+## Maintenance
+
+**Settings → Maintenance → Clear cache** removes the local history file, the
+old library/templates directories, pending automatic-enhancement requests and
+`config.toml`. Model, hotkey and other settings return to their defaults, so
+reconfigure the model after clearing. Active `aw` sessions are not affected.
 
 For troubleshooting, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

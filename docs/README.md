@@ -2,6 +2,14 @@
 
 Start with the guide that matches your goal:
 
+- [Website](https://jdchoo1.github.io/agent-wrapper/): live demo, case gallery,
+  prompt-craft guides and contribution entry points.
+- [Case gallery](CASES.md): three real before/after cases in LangGPT structure
+  (English · [简体中文](CASES.zh-CN.md)).
+- [Content calendar](CONTENT.md): published guides, upcoming topics, editorial
+  rules and how to propose a topic.
+- [Releasing](RELEASING.md): release checklist and contributor recognition
+  process.
 - [Usage](USAGE.md): install, model providers, terminal integration with `aw`,
   clipboard mode, privacy and fallback behavior.
 - [Architecture](ARCHITECTURE.md): modules, request flow, terminal session

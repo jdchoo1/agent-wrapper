@@ -105,6 +105,12 @@ fn run() -> Result<i32, String> {
         }
     };
     let shared = host.as_ref().map(SessionHost::shared);
+    if let Some(shared) = shared.clone() {
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_millis(250));
+            shared.tick_auto();
+        });
+    }
 
     let raw_mode = match RawModeGuard::enable() {
         Ok(guard) => guard,
@@ -144,6 +150,19 @@ fn run() -> Result<i32, String> {
 
     let input_shared = shared.clone();
     let input_writer = Arc::clone(&writer);
+    let mut trace_file = std::env::var_os("AW_TRACE_INPUT").and_then(|path| {
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .ok()?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = file.set_permissions(std::fs::Permissions::from_mode(0o600));
+        }
+        Some(file)
+    });
     let _input_thread = std::thread::spawn(move || {
         let mut stdin = io::stdin().lock();
         let mut buf = [0u8; 8192];
@@ -151,15 +170,33 @@ fn run() -> Result<i32, String> {
             match stdin.read(&mut buf) {
                 Ok(0) => break,
                 Ok(read) => {
+                    let chunk = &buf[..read];
                     let now = SessionRecord::now_ms();
+                    if let Some(file) = trace_file.as_mut() {
+                        let _ = writeln!(file, "{now} bytes={chunk:02x?}");
+                    }
                     if let Some(shared) = &input_shared {
                         if let Ok(mut tracker) = shared.tracker().lock() {
-                            tracker.feed(&buf[..read], now);
+                            tracker.feed(chunk, now);
+                        }
+                    }
+                    if let Some(file) = trace_file.as_mut() {
+                        if let Some(shared) = &input_shared {
+                            if let Ok(tracker) = shared.tracker().lock() {
+                                let snapshot = tracker.snapshot();
+                                let _ = writeln!(
+                                    file,
+                                    "  draft={:?} available={} state={}",
+                                    snapshot.draft,
+                                    snapshot.available,
+                                    tracker.state_name()
+                                );
+                            }
                         }
                     }
                     if let Ok(mut writer) = input_writer.lock() {
                         if writer
-                            .write_all(&buf[..read])
+                            .write_all(chunk)
                             .and_then(|_| writer.flush())
                             .is_err()
                         {

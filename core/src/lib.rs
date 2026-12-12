@@ -14,7 +14,7 @@ pub mod session;
 pub mod util;
 
 pub use config::{
-    Config, EnhanceMode, GeneralConfig, HotkeyConfig, ModelConfig, ModelProvider,
+    Config, EnhanceMode, GeneralConfig, HotkeyConfig, Language, ModelConfig, ModelProvider,
     DEFAULT_CANDIDATE_COUNT, DEFAULT_HOTKEY, DEFAULT_MODEL, DEFAULT_OLLAMA_ENDPOINT,
     DEFAULT_OPENAI_ENDPOINT,
 };

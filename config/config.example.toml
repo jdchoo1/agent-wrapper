@@ -26,6 +26,11 @@ mode = "dev"
 auto_start = true
 # Include recent agent conversation and repository state in enhancement.
 include_agent_context = true
+# Interface and tray language: zh | en
+language = "zh"
+# Automatic terminal enhancement (desktop app must be running).
+# Generates candidates ~2.5s after typing stops; Enter is not intercepted.
+auto_idle = false
 
 [hotkey]
 enabled = true

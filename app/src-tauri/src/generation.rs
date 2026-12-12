@@ -20,8 +20,13 @@ pub async fn enhance(
     context: Option<&str>,
     mut cancel: oneshot::Receiver<()>,
 ) -> Result<Vec<Candidate>, EnhanceError> {
+    let language = config.general.language;
     if draft.trim().is_empty() {
-        return Err(EnhanceError::Failed("草稿不能为空".into()));
+        return Err(EnhanceError::Failed(
+            language
+                .pick("草稿不能为空", "Draft cannot be empty")
+                .into(),
+        ));
     }
     if cancel.try_recv().is_ok() {
         return Err(EnhanceError::Cancelled);
@@ -51,33 +56,51 @@ pub async fn enhance(
     let http = reqwest::Client::builder()
         .timeout(client.timeout())
         .build()
-        .map_err(|error| EnhanceError::Failed(format!("无法创建模型请求：{error}")))?;
+        .map_err(|error| {
+            EnhanceError::Failed(format!(
+                "{}: {error}",
+                language.pick("无法创建模型请求", "Could not create the model request")
+            ))
+        })?;
     let mut request = http.post(&url).json(&payload);
     if let Some(key) = api_key {
         request = request.bearer_auth(key);
     }
     let request_url = url.clone();
     let future = async move {
-        let response = request
-            .send()
-            .await
-            .map_err(|error| EnhanceError::Failed(format!("模型请求失败：{error}")))?;
+        let response = request.send().await.map_err(|error| {
+            EnhanceError::Failed(format!(
+                "{}: {error}",
+                language.pick("模型请求失败", "Model request failed")
+            ))
+        })?;
         let status = response.status();
-        let body = response
-            .text()
-            .await
-            .map_err(|error| EnhanceError::Failed(format!("读取模型响应失败：{error}")))?;
+        let body = response.text().await.map_err(|error| {
+            EnhanceError::Failed(format!(
+                "{}: {error}",
+                language.pick("读取模型响应失败", "Could not read the model response")
+            ))
+        })?;
         if !status.is_success() {
             let body = agent_wrapper_core::truncate_chars(body.trim(), 400);
             return Err(EnhanceError::Failed(format!(
-                "{request_url} 返回 HTTP {status}: {body}"
+                "{request_url} {} HTTP {status}: {body}",
+                language.pick("返回", "returned")
             )));
         }
-        let value: serde_json::Value = serde_json::from_str(&body)
-            .map_err(|error| EnhanceError::Failed(format!("模型响应不是有效 JSON：{error}")))?;
+        let value: serde_json::Value = serde_json::from_str(&body).map_err(|error| {
+            EnhanceError::Failed(format!(
+                "{}: {error}",
+                language.pick("模型响应不是有效 JSON", "Model response is not valid JSON")
+            ))
+        })?;
         let content = extract_chat_content(&value).ok_or_else(|| {
             EnhanceError::Failed(format!(
-                "模型响应中没有候选内容：{}",
+                "{}: {}",
+                language.pick(
+                    "模型响应中没有候选内容",
+                    "No candidate content in the model response"
+                ),
                 agent_wrapper_core::truncate_chars(&value.to_string(), 400)
             ))
         })?;

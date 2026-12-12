@@ -60,9 +60,15 @@ pub fn find_active_session() -> Option<ActiveSession> {
     best
 }
 
-pub fn inject_candidate(session_id: &str, text: &str) -> Result<String, String> {
+pub fn inject_candidate_guarded(
+    session_id: &str,
+    text: &str,
+    expected_draft: Option<&str>,
+) -> Result<String, String> {
     let record = SessionRecord::load(session_id).map_err(|error| error.to_string())?;
-    record.inject(text).map_err(|error| error.to_string())
+    record
+        .inject_guarded(text, expected_draft)
+        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]
@@ -138,7 +144,7 @@ mod tests {
         assert_eq!(active.status.draft, "terminal draft");
         assert_eq!(active.project(), "demo");
 
-        inject_candidate("test-session", "chosen prompt").unwrap();
+        inject_candidate_guarded("test-session", "chosen prompt", None).unwrap();
         server.join().unwrap();
         assert_eq!(injected.lock().unwrap().as_deref(), Some("chosen prompt"));
 
