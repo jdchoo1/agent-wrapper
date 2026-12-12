@@ -126,7 +126,9 @@ available, or the input mirror is not reliable, it falls back to the clipboard.
 hotkey. It requires the desktop app to be running and is disabled by default:
 ~2.5 seconds after typing stops, candidates are generated and shown. Enter is
 never intercepted; if you send the draft first, the stale candidates are
-discarded. It only acts on the current `aw` session and never sends a prompt
+discarded. Each distinct draft is enhanced only once — focus, mouse and terminal
+response events do not re-trigger it, and you can edit the draft to trigger it
+again. It only acts on the current `aw` session and never sends a prompt
 automatically.
 
 ### What the wrapper can read

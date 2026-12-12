@@ -40,6 +40,11 @@
 - Removed the Enter auto-enhancement mode and its session protocol; idle
   enhancement remains available.
 
+### Fixed
+
+- Idle auto-enhancement now triggers once per distinct draft. Focus, mouse and
+  terminal-response events no longer regenerate the same draft repeatedly.
+
 ## 0.2.0
 
 Rebuilt as a minimal pre-send prompt enhancer.
