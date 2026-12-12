@@ -62,8 +62,7 @@ const zh = {
   generateCandidates: "生成方案",
   generatingButton: "生成中…",
   draftTitle: "输入草稿",
-  draftDescTerminal: "已连接 {agent} · {project}；热键直接读取终端里的草稿。",
-  draftDesc: "热键优先读取通过 aw 启动的终端会话；没有会话时读取剪贴板。",
+  draftDescTerminal: "已连接 {agent} · 热键直接读取终端里的草稿。",
   terminalBadge: "终端 · {agent}",
   modelBadge: "模型生成",
   draftPlaceholder:
@@ -72,7 +71,7 @@ const zh = {
   pressHotkeyAfter: "读取终端输入；没有终端会话时读取剪贴板",
   charCount: "{count} 字符",
   generatingWith: "正在用 {model} 生成 {count} 个候选…",
-  generationHint: "模型生成通常需要 20–30 秒；生成期间界面可以正常操作。",
+  generationHint: "模型生成通常需要 20–30 秒",
   stop: "停止",
   stopNowTitle: "立即停止当前生成",
   runInBackground: "后台生成",
@@ -243,8 +242,6 @@ const en: Record<TranslationKey, string> = {
   draftTitle: "Draft",
   draftDescTerminal:
     "Connected to {agent} · {project}; the hotkey reads the draft from the terminal.",
-  draftDesc:
-    "The hotkey reads aw terminal sessions first, then falls back to the clipboard.",
   terminalBadge: "Terminal · {agent}",
   modelBadge: "Model",
   draftPlaceholder:

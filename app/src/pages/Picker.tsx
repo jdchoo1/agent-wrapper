@@ -446,14 +446,14 @@ export function Picker({
               <FileText size={16} className="text-primary" />
               {t("draftTitle")}
             </CardTitle>
-            <CardDescription>
-              {activeSession
-                ? t("draftDescTerminal", {
-                    agent: activeSession.agent,
-                    project: activeSession.project,
-                  })
-                : t("draftDesc")}
-            </CardDescription>
+            {activeSession && (
+              <CardDescription>
+                {t("draftDescTerminal", {
+                  agent: activeSession.agent,
+                  project: activeSession.project,
+                })}
+              </CardDescription>
+            )}
           </div>
           <Badge
             tone={activeSession ? "success" : "primary"}
