@@ -62,7 +62,7 @@ const zh = {
   generateCandidates: "生成方案",
   generatingButton: "生成中…",
   draftTitle: "输入草稿",
-  draftDescTerminal: "已连接 {agent} · 热键直接读取终端里的草稿。",
+  draftDescTerminal: "已连接 {agent} · 终端草稿实时同步，请直接在终端中编辑。",
   terminalBadge: "终端 · {agent}",
   modelBadge: "模型生成",
   draftPlaceholder:
@@ -139,6 +139,7 @@ const zh = {
   autoIdleTitle: "空闲自动增强",
   autoIdleDesc: "停止输入约 2.5 秒后自动生成候选",
   autoDraftChanged: "终端草稿已变化，已丢弃本次候选",
+  terminalDraftChanged: "终端草稿已变化，旧候选已清空",
   saving: "正在自动保存…",
   saved: "已自动保存",
   invalidConfig: "配置不完整，完成后自动保存",
@@ -241,7 +242,7 @@ const en: Record<TranslationKey, string> = {
   generatingButton: "Generating…",
   draftTitle: "Draft",
   draftDescTerminal:
-    "Connected to {agent} · {project}; the hotkey reads the draft from the terminal.",
+    "Connected to {agent} · the terminal draft syncs live; edit it in the terminal.",
   terminalBadge: "Terminal · {agent}",
   modelBadge: "Model",
   draftPlaceholder:
@@ -328,6 +329,7 @@ const en: Record<TranslationKey, string> = {
   autoIdleDesc:
     "Generate candidates about 2.5 seconds after typing stops; Enter is not intercepted.",
   autoDraftChanged: "The terminal draft changed; candidates were discarded",
+  terminalDraftChanged: "The terminal draft changed; old candidates were cleared",
   saving: "Saving automatically…",
   saved: "Saved automatically",
   invalidConfig: "Configuration incomplete; it will save once valid",
