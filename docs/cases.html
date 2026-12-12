@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f1e4" />
     <title>Case gallery — agent-wrapper</title>
     <meta
       name="description"
@@ -10,7 +11,7 @@
     />
     <link rel="canonical" href="https://jdchoo1.github.io/agent-wrapper/cases.html" />
     <link rel="icon" type="image/png" href="assets/logo.png" />
-    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="site.css?v=20261212owl" />
     <meta property="og:type" content="article" />
     <meta property="og:title" content="Case gallery — agent-wrapper" />
     <meta
@@ -46,9 +47,11 @@
           <a href="cases.html"><span data-lang="en">Cases</span><span data-lang="zh">案例</span></a>
           <a href="guides.html"><span data-lang="en">Guides</span><span data-lang="zh">专题</span></a>
           <a href="index.html#contribute"><span data-lang="en">Contribute</span><span data-lang="zh">贡献</span></a>
-          <a class="nav-cta" href="https://github.com/jdchoo1/agent-wrapper">GitHub ↗</a>
+          <a href="https://github.com/jdchoo1/agent-wrapper">GitHub ↗</a>
+          <a class="nav-cta" href="index.html#install"><span data-lang="en">Install</span><span data-lang="zh">安装</span></a>
         </nav>
         <div class="nav-tools">
+          <span class="nav-hotkey" title="Global hotkey">⌘⇧P</span>
           <div class="lang-switch" role="group" aria-label="Language">
             <button type="button" data-lang-button="en" aria-pressed="true">EN</button>
             <button type="button" data-lang-button="zh" aria-pressed="false">中文</button>
@@ -563,17 +566,59 @@
 
     <footer class="footer">
       <div class="shell">
-        <div class="footer-bottom" style="margin-top: 0; border-top: 0">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html">
+              <img src="assets/logo.png" width="38" height="38" alt="" />
+              <span>agent-wrapper</span>
+            </a>
+            <p><span data-lang="en">A local-first pre-send prompt enhancer for terminal AI agents. MIT licensed, no telemetry.</span><span data-lang="zh">本地优先的终端 Agent 预发送提示词增强器。MIT 许可，无遥测。</span></p>
+            <div class="footer-badges">
+              <span class="pill">MIT</span>
+              <span class="pill">v0.2.0</span>
+              <span class="pill">Rust + Tauri</span>
+            </div>
+          </div>
+          <div>
+            <h4><span data-lang="en">Product</span><span data-lang="zh">产品</span></h4>
+            <ul>
+              <li><a href="index.html#how"><span data-lang="en">How it works</span><span data-lang="zh">工作方式</span></a></li>
+              <li><a href="cases.html"><span data-lang="en">Cases</span><span data-lang="zh">案例</span></a></li>
+              <li><a href="guides.html"><span data-lang="en">Guides</span><span data-lang="zh">专题</span></a></li>
+              <li><a href="index.html#install"><span data-lang="en">Install</span><span data-lang="zh">安装</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <h4><span data-lang="en">Community</span><span data-lang="zh">社区</span></h4>
+            <ul>
+              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/CONTRIBUTING.md"><span data-lang="en">Contributing</span><span data-lang="zh">贡献指南</span></a></li>
+              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/CONTRIBUTORS.md"><span data-lang="en">Contributors</span><span data-lang="zh">贡献者</span></a></li>
+              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/SUPPORT.md"><span data-lang="en">Support</span><span data-lang="zh">支持</span></a></li>
+              <li><a href="https://github.com/jdchoo1/agent-wrapper/issues"><span data-lang="en">Issues</span><span data-lang="zh">问题反馈</span></a></li>
+            </ul>
+          </div>
+          <div>
+            <h4><span data-lang="en">Docs</span><span data-lang="zh">文档</span></h4>
+            <ul>
+              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/USAGE.md"><span data-lang="en">Usage</span><span data-lang="zh">使用指南</span></a></li>
+              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/ARCHITECTURE.md"><span data-lang="en">Architecture</span><span data-lang="zh">架构</span></a></li>
+              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/TROUBLESHOOTING.md"><span data-lang="en">Troubleshooting</span><span data-lang="zh">故障排查</span></a></li>
+              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/CHANGELOG.md"><span data-lang="en">Changelog</span><span data-lang="zh">更新日志</span></a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-watermark" aria-hidden="true">agent-wrapper</div>
+        <div class="footer-bottom">
           <span>© <span data-year>2026</span> agent-wrapper · MIT</span>
           <span class="links">
-            <a href="index.html"><span data-lang="en">Home</span><span data-lang="zh">首页</span></a>
-            <a href="guides.html"><span data-lang="en">Guides</span><span data-lang="zh">专题</span></a>
-            <a href="https://github.com/jdchoo1/agent-wrapper"><span data-lang="en">GitHub</span><span data-lang="zh">GitHub</span></a>
+            <a href="https://github.com/jdchoo1/agent-wrapper">GitHub</a>
+            <a href="https://github.com/langgptai/LangGPT"><span data-lang="en">LangGPT credit</span><span data-lang="zh">LangGPT 致谢</span></a>
+            <a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/THIRD_PARTY_NOTICES.md"><span data-lang="en">Third-party notices</span><span data-lang="zh">第三方声明</span></a>
           </span>
         </div>
       </div>
     </footer>
 
-    <script src="site.js" defer></script>
+    <script src="site.js?v=20261212owl" defer></script>
   </body>
 </html>

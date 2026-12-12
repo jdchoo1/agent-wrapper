@@ -505,6 +505,10 @@ def main() -> None:
         frames.append(render(args.lang, t))
         if index % 10 == 0:
             print(f"{index}/{count}")
+    suffix = "en" if args.lang == "en" else "zh-CN"
+    poster = frames[min(len(frames) - 1, int(8.0 * FPS))]
+    poster.save(ASSETS / f"demo-poster.{suffix}.png", optimize=True)
+
     frames[0].save(
         args.out,
         save_all=True,
@@ -515,6 +519,7 @@ def main() -> None:
         disposal=2,
     )
     print("saved", args.out, Path(args.out).stat().st_size, "bytes")
+    print("saved", ASSETS / f"demo-poster.{suffix}.png")
 
 
 if __name__ == "__main__":
