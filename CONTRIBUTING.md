@@ -195,6 +195,6 @@ in the pull request. Do not include real secrets from your transcript.
 ## License
 
 By contributing, you agree that your contribution is licensed under the
-repository's MIT license. Do not add code or assets that cannot be distributed
-under compatible terms. LangGPT-derived templates are Apache-2.0; see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+repository's Apache-2.0 license. Do not add code or assets that cannot be
+distributed under compatible terms. LangGPT-derived templates are also
+Apache-2.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -40,6 +40,9 @@
 
 ### Changed
 
+- Relicensed the project from MIT to Apache-2.0. Added the full license text
+  and a `NOTICE` file; Cargo/npm metadata, README badges, contribution terms,
+  documentation and the site now reference Apache-2.0.
 - Reworked the GitHub Pages landing page around a warm owl-inspired palette
   (cream paper, espresso ink, caramel and amber): a collage hero with floating
   terminal notes, a click-to-play demo poster, before/after case tiles, a

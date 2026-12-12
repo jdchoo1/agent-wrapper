@@ -128,7 +128,7 @@ numbered-text format.
 
 ## Licenses
 
-- Main code: MIT.
+- Main code: Apache-2.0. See `LICENSE` and `NOTICE`.
 - LangGPT-derived structures: Apache-2.0, see
   `core/templates/LICENSE-APACHE-2.0` and `core/templates/NOTICE.md`.
 - The meta-prompt is original and contains no copied AGPL-3.0 text.

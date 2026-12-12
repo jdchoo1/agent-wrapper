@@ -37,6 +37,12 @@
       "icons/icon.ico"
     ],
     "shortDescription": "refine your prompt before you press enter",
-    "longDescription": "agent-wrapper is a local-first pre-send prompt enhancer for terminal AI agents. It generates 1–9 structured prompt candidates with Ollama or any OpenAI-compatible provider before your prompt reaches Claude Code, OpenCode, pi and other agents."
+    "longDescription": "agent-wrapper is a local-first pre-send prompt enhancer for terminal AI agents. It generates 1–9 structured prompt candidates with Ollama or any OpenAI-compatible provider before your prompt reaches Claude Code, OpenCode, pi and other agents.",
+    "license": "Apache-2.0",
+    "copyright": "Copyright 2026 jdchoo1",
+    "resources": {
+      "../../LICENSE": "LICENSE",
+      "../../NOTICE": "NOTICE"
+    }
   }
 }

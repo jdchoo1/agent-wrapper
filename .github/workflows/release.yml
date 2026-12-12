@@ -80,6 +80,7 @@ jobs:
           else
             cp target/release/aw "dist-tauri/aw-${{ matrix.target }}"
           fi
+          cp LICENSE NOTICE dist-tauri/
           (
             cd dist-tauri
             checksums="SHA256SUMS-${{ matrix.target }}"

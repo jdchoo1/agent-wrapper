@@ -366,7 +366,7 @@ def draw_end_card(base: Image.Image, lang: str, alpha: float) -> None:
     url = "jdchoo1.github.io/agent-wrapper"
     uf = mono(13, lang)
     draw.text(((W - uf.getlength(url)) / 2, 400), url, font=uf, fill=(199, 210, 254, 255))
-    foot = "No auto-send · No telemetry · MIT" if lang == "en" else "不自动发送 · 无遥测 · MIT"
+    foot = "No auto-send · No telemetry · Apache-2.0" if lang == "en" else "不自动发送 · 无遥测 · Apache-2.0"
     ff = ui(10, lang)
     draw.text(((W - ff.getlength(foot)) / 2, 448), foot, font=ff, fill=(150, 145, 165, 255))
 
@@ -470,7 +470,7 @@ def render(lang: str, t: float) -> Image.Image:
 
     # Small footer.
     draw = ImageDraw.Draw(base)
-    foot = "No auto-send · No telemetry · MIT" if lang == "en" else "不自动发送 · 无遥测 · MIT"
+    foot = "No auto-send · No telemetry · Apache-2.0" if lang == "en" else "不自动发送 · 无遥测 · Apache-2.0"
     draw.text((W - 60 - ui(9, lang).getlength(foot), 700), foot, font=ui(9, lang), fill=MUTED)
 
     if t >= 9.6:

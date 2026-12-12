@@ -8,7 +8,7 @@ default-members = ["core"]
 version = "0.2.0"
 edition = "2021"
 rust-version = "1.82"
-license = "MIT"
+license = "Apache-2.0"
 authors = ["jdchoo1"]
 repository = "https://github.com/jdchoo1/agent-wrapper"
 

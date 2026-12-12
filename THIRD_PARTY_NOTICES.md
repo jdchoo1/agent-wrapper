@@ -1,6 +1,7 @@
 # Third-party notices
 
-agent-wrapper contains original code and a small amount of adapted prompt
+agent-wrapper is licensed under the Apache License 2.0; see `LICENSE` and
+`NOTICE`. It contains original code and a small amount of adapted prompt
 material. This file records the attribution that must remain with the project.
 
 ## LangGPT structured prompt templates
