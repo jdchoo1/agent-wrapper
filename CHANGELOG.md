@@ -40,7 +40,7 @@
 
 ### Changed
 
-- Relicensed the project from MIT to Apache-2.0. Added the full license text
+- Relicensed the entire project from MIT to Apache-2.0. Added the full license text
   and a `NOTICE` file; Cargo/npm metadata, README badges, contribution terms,
   documentation and the site now reference Apache-2.0.
 - Reworked the GitHub Pages landing page around a warm owl-inspired palette
