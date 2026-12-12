@@ -482,55 +482,6 @@ impl InputTracker {
     }
 }
 
-/// True when `bytes` is exactly a plain Enter key press (raw CR/LF or a
-/// non-modified Kitty CSI-u report). Shift/Alt+Enter insert newlines and are
-/// deliberately excluded.
-pub fn is_plain_enter(bytes: &[u8]) -> bool {
-    if bytes == b"\r" || bytes == b"\n" {
-        return true;
-    }
-    // xterm modifyOtherKeys: CSI 27;modifiers;codepoint~
-    if let Some(params) = bytes
-        .strip_prefix(b"\x1b[27;")
-        .and_then(|rest| rest.strip_suffix(b"~"))
-    {
-        let mut fields = params.split(|byte| *byte == b';');
-        let Some(modifiers) = fields.next().and_then(parse_decimal) else {
-            return false;
-        };
-        let Some(codepoint) = fields.next().and_then(parse_decimal) else {
-            return false;
-        };
-        return codepoint == 13 && (modifiers.saturating_sub(1) & 0b11) == 0;
-    }
-    let Some(params) = bytes
-        .strip_prefix(b"\x1b[")
-        .and_then(|rest| rest.strip_suffix(b"u"))
-    else {
-        return false;
-    };
-    let mut fields = params.split(|byte| *byte == b';');
-    if fields.next().and_then(parse_decimal) != Some(13) {
-        return false;
-    }
-    let Some(modifier_field) = fields.next() else {
-        return true;
-    };
-    let mut modifier_parts = modifier_field.split(|byte| *byte == b':');
-    let Some(modifiers) = modifier_parts.next().and_then(parse_decimal) else {
-        return false;
-    };
-    if modifier_parts
-        .next()
-        .and_then(parse_decimal)
-        .is_some_and(|event| event == 3)
-    {
-        // Key release.
-        return false;
-    }
-    modifiers.saturating_sub(1) == 0
-}
-
 fn is_cursor_position_report(params: &[u8]) -> bool {
     !params.is_empty()
         && params
@@ -724,22 +675,6 @@ mod tests {
         let snapshot = draft(&tracker);
         assert_eq!(snapshot.draft, "x");
         assert!(!snapshot.available);
-    }
-
-    #[test]
-    fn detects_plain_enter_sequences() {
-        assert!(is_plain_enter(b"\r"));
-        assert!(is_plain_enter(b"\x1b[13u"));
-        assert!(is_plain_enter(b"\x1b[13;1u"));
-        assert!(is_plain_enter(b"\x1b[13;1:1u"));
-        assert!(is_plain_enter(b"\x1b[27;1;13~"));
-        assert!(!is_plain_enter(b"\x1b[13;2u")); // Shift+Enter
-        assert!(!is_plain_enter(b"\x1b[13;3u")); // Alt+Enter
-        assert!(!is_plain_enter(b"\x1b[13;1:3u")); // release
-        assert!(!is_plain_enter(b"\x1b[130u")); // different codepoint
-        assert!(!is_plain_enter(b"\x1b[27;2;13~")); // Shift+Enter
-        assert!(!is_plain_enter(b"hello\r"));
-        assert!(!is_plain_enter(b"\x1b[13uhello"));
     }
 
     #[test]

@@ -17,7 +17,7 @@ import {
   Wand2,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -101,38 +101,8 @@ export function Picker({
   const cardsRef = useRef<HTMLDivElement | null>(null);
   const nextRequestId = useRef(0);
   const activeRequest = useRef<number | null>(null);
-  const [pendingAuto, setPendingAuto] = useState<{
-    sessionId: string;
-    nonce: number;
-  } | null>(null);
-  const pendingAutoRef = useRef(pendingAuto);
-  pendingAutoRef.current = pendingAuto;
   const generatedAutoRef = useRef<AutoTriggerInfo | null>(null);
   const generatedDraftRef = useRef("");
-
-  const clearPendingAuto = useCallback(() => {
-    pendingAutoRef.current = null;
-    setPendingAuto(null);
-  }, []);
-
-  const releaseAuto = useCallback(
-    (sessionId: string, nonce: number) => {
-      if (
-        pendingAutoRef.current?.sessionId === sessionId &&
-        pendingAutoRef.current?.nonce === nonce
-      ) {
-        clearPendingAuto();
-      }
-      void api.releaseAutoEnter(sessionId, nonce).catch(() => undefined);
-    },
-    [clearPendingAuto],
-  );
-
-  const releasePendingEnter = useCallback(() => {
-    const pending = pendingAutoRef.current;
-    if (!pending) return;
-    releaseAuto(pending.sessionId, pending.nonce);
-  }, [releaseAuto]);
 
   const modes: { id: EnhanceMode; label: string; hint: string; icon: ReactNode }[] = [
     {
@@ -166,9 +136,6 @@ export function Picker({
   ) => {
     if (!text.trim()) {
       toast.error(t("emptyDraft"));
-      if (auto?.kind === "enter" && sessionId) {
-        releaseAuto(sessionId, auto.nonce);
-      }
       return;
     }
     if (busy) {
@@ -192,16 +159,10 @@ export function Picker({
           const current = await api.sessionDraft(sessionId);
           if (!current.available || current.draft !== text) {
             toast.warning(t("autoDraftChanged"));
-            if (auto.kind === "enter") {
-              releaseAuto(sessionId, auto.nonce);
-            }
             return;
           }
         } catch (reason) {
           toast.error(String(reason));
-          if (auto.kind === "enter") {
-            releaseAuto(sessionId, auto.nonce);
-          }
           return;
         }
       }
@@ -213,9 +174,6 @@ export function Picker({
       );
       if (list.length === 0) {
         toast.error(t("noCandidates"));
-        if (auto?.kind === "enter" && sessionId) {
-          releaseAuto(sessionId, auto.nonce);
-        }
       } else if (list.length < count) {
         toast.warning(
           t("partialCandidates", { returned: list.length, expected: count }),
@@ -236,9 +194,6 @@ export function Picker({
       if (activeRequest.current !== requestId) return;
       setError(String(reason));
       toast.error(String(reason));
-      if (auto?.kind === "enter" && sessionId) {
-        releaseAuto(sessionId, auto.nonce);
-      }
     } finally {
       if (activeRequest.current === requestId) {
         activeRequest.current = null;
@@ -251,7 +206,6 @@ export function Picker({
     const requestId = activeRequest.current;
     if (requestId === null) return;
     activeRequest.current = null;
-    if (pendingAutoRef.current) releasePendingEnter();
     void api.cancelEnhance(requestId).catch(() => undefined);
     setBusy(false);
     setElapsed(0);
@@ -271,46 +225,11 @@ export function Picker({
   }, [busy]);
 
   useEffect(() => {
-    if (!pendingAuto) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      if (activeRequest.current !== null) {
-        stopGeneration();
-      } else {
-        releasePendingEnter();
-        setCandidates([]);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingAuto]);
-
-  useEffect(() => {
     if (!quick || quick.nonce === lastNonce.current) return;
     lastNonce.current = quick.nonce;
 
-    const nextAuto =
-      quick.auto?.kind === "enter" && quick.session
-        ? { sessionId: quick.session.id, nonce: quick.auto.nonce }
-        : null;
-    if (
-      pendingAutoRef.current &&
-      pendingAutoRef.current.nonce !== nextAuto?.nonce
-    ) {
-      releasePendingEnter();
-    }
-    if (nextAuto) {
-      pendingAutoRef.current = nextAuto;
-      setPendingAuto(nextAuto);
-    } else {
-      clearPendingAuto();
-    }
-
     if (busy) {
       toast.info(t("quickBusy"));
-      if (nextAuto) releaseAuto(nextAuto.sessionId, nextAuto.nonce);
       return;
     }
     setActiveSession(quick.session ?? null);
@@ -335,42 +254,23 @@ export function Picker({
       );
     } else {
       toast.warning(t("noDraft"));
-      if (nextAuto) releaseAuto(nextAuto.sessionId, nextAuto.nonce);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quick]);
-
-  useEffect(
-    () => () => {
-      const pending = pendingAutoRef.current;
-      if (!pending) return;
-      pendingAutoRef.current = null;
-      void api
-        .releaseAutoEnter(pending.sessionId, pending.nonce)
-        .catch(() => undefined);
-    },
-    [],
-  );
 
   const useCandidate = async (candidate: Candidate) => {
     if (activeSession) {
       const auto = generatedAutoRef.current;
       const expectedDraft = auto ? generatedDraftRef.current : null;
-      const autoNonce = auto?.kind === "enter" ? auto.nonce : null;
       try {
         await api.injectCandidate(
           activeSession.id,
           candidate.content,
           expectedDraft,
-          autoNonce,
         );
-        if (auto?.kind === "enter") clearPendingAuto();
         toast.success(t("injected", { agent: activeSession.agent }));
         await api.hideMain();
       } catch (reason) {
-        if (auto?.kind === "enter") {
-          releaseAuto(activeSession.id, auto.nonce);
-        }
         await api.copyToClipboard(candidate.content).catch(() => undefined);
         toast.error(t("injectFailed", { error: String(reason) }));
       }
@@ -418,7 +318,6 @@ export function Picker({
         event.preventDefault();
         void useCandidate(candidates[selected]);
       } else if (event.key === "Escape") {
-        if (pendingAutoRef.current) releasePendingEnter();
         setCandidates([]);
       }
     };
@@ -445,13 +344,6 @@ export function Picker({
             <span className="shrink-0 text-[11px]">{t("retryStatus")}</span>
           </div>
         )}
-
-      {pendingAuto && (
-        <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-2.5 text-sm text-primary">
-          <Keyboard size={16} className="shrink-0" />
-          <span className="min-w-0 flex-1">{t("autoEnterBanner")}</span>
-        </div>
-      )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard
@@ -510,7 +402,6 @@ export function Picker({
             title={item.hint}
             disabled={busy}
             onClick={() => {
-              if (pendingAutoRef.current) releasePendingEnter();
               setMode(item.id);
               setCandidates([]);
             }}

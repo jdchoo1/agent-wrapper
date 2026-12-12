@@ -136,42 +136,20 @@ impl SessionRecord {
     }
 
     pub fn inject(&self, text: &str) -> Result<String> {
-        self.inject_guarded(text, None, None)
+        self.inject_guarded(text, None)
     }
 
     /// Inject a candidate, optionally refusing when the terminal draft no
     /// longer matches the draft the candidate was generated from.
-    pub fn inject_guarded(
-        &self,
-        text: &str,
-        expected_draft: Option<&str>,
-        auto_nonce: Option<u64>,
-    ) -> Result<String> {
+    pub fn inject_guarded(&self, text: &str, expected_draft: Option<&str>) -> Result<String> {
         let response = self.request(SessionRequest::Inject {
             token: self.token.clone(),
             text: text.to_string(),
             expected_draft: expected_draft.map(str::to_string),
-            auto_nonce,
         })?;
         response
             .method
             .ok_or_else(|| AgentWrapperError::Session("session returned no inject method".into()))
-    }
-
-    pub fn accept_auto(&self, nonce: u64) -> Result<()> {
-        self.request(SessionRequest::AcceptAuto {
-            token: self.token.clone(),
-            nonce,
-        })?;
-        Ok(())
-    }
-
-    pub fn release_enter(&self, nonce: u64) -> Result<()> {
-        self.request(SessionRequest::ReleaseEnter {
-            token: self.token.clone(),
-            nonce,
-        })?;
-        Ok(())
     }
 
     fn request(&self, request: SessionRequest) -> Result<SessionResponse> {
@@ -221,22 +199,12 @@ impl SessionRecord {
 pub const AUTO_TRIGGER_VERSION: u32 = 1;
 pub const AUTO_TRIGGER_MAX_AGE_MS: u64 = 30_000;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum AutoTriggerKind {
-    /// The wrapper withheld Enter and waits for the app to show candidates.
-    Enter,
-    /// The wrapper noticed a typing pause and asks the app to pre-generate.
-    Idle,
-}
-
-/// Local request written by `aw` when an automatic enhancement should start.
-/// The app polls this directory, so it never needs a public port.
+/// Local request written by `aw` when a typing pause suggests generating
+/// candidates. The app polls this directory, so it never needs a public port.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AutoTrigger {
     pub version: u32,
     pub session_id: String,
-    pub kind: AutoTriggerKind,
     pub nonce: u64,
     pub created_at: u64,
 }
@@ -313,16 +281,6 @@ pub enum SessionRequest {
         text: String,
         #[serde(default)]
         expected_draft: Option<String>,
-        #[serde(default)]
-        auto_nonce: Option<u64>,
-    },
-    AcceptAuto {
-        token: String,
-        nonce: u64,
-    },
-    ReleaseEnter {
-        token: String,
-        nonce: u64,
     },
 }
 
@@ -417,43 +375,24 @@ mod tests {
     }
 
     #[test]
-    fn auto_requests_roundtrip() {
+    fn auto_trigger_requests_roundtrip() {
         let trigger = AutoTrigger {
             version: AUTO_TRIGGER_VERSION,
             session_id: "abc".into(),
-            kind: AutoTriggerKind::Enter,
             nonce: 42,
             created_at: 123,
         };
         let encoded = serde_json::to_string(&trigger).unwrap();
         let decoded: AutoTrigger = serde_json::from_str(&encoded).unwrap();
-        assert_eq!(decoded.kind, AutoTriggerKind::Enter);
         assert_eq!(decoded.nonce, 42);
-
-        let accept = serde_json::to_value(SessionRequest::AcceptAuto {
-            token: "t".into(),
-            nonce: 7,
-        })
-        .unwrap();
-        assert_eq!(accept["cmd"], "accept_auto");
-        assert_eq!(accept["nonce"], 7);
-
-        let release = serde_json::to_value(SessionRequest::ReleaseEnter {
-            token: "t".into(),
-            nonce: 8,
-        })
-        .unwrap();
-        assert_eq!(release["cmd"], "release_enter");
 
         let inject = serde_json::to_value(SessionRequest::Inject {
             token: "t".into(),
             text: "candidate".into(),
             expected_draft: Some("draft".into()),
-            auto_nonce: Some(9),
         })
         .unwrap();
         assert_eq!(inject["expected_draft"], "draft");
-        assert_eq!(inject["auto_nonce"], 9);
     }
 
     #[test]

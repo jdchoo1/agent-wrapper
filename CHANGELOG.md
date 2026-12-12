@@ -7,10 +7,9 @@
 - Restored the **Clear cache** action in Settings. It removes local history,
   cached library/templates data and pending auto-enhancement requests, and
   resets `config.toml` to defaults.
-- Optional automatic terminal enhancement via `aw`: **Enhance on Enter**
-  (`general.auto_enter`) holds Enter and shows candidates before sending, and
-  **Enhance when idle** (`general.auto_idle`) generates candidates after a
-  typing pause. Both are off by default and never send a prompt automatically.
+- Optional automatic terminal enhancement via `aw`: **Enhance when idle**
+  (`general.auto_idle`) generates candidates after a typing pause. It is off by
+  default and never sends a prompt automatically.
 - Bilingual Chinese/English interface: switch the app and tray menu language in
   Settings (`general.language`), with notifications following the same choice.
 - Language-specific README screenshots: English assets for `README.md` and
@@ -35,6 +34,11 @@
   addition to the core and terminal-wrapper workspace.
 - Repository metadata, keywords, package descriptions and application metadata
   are aligned for search and discoverability.
+
+### Removed
+
+- Removed the Enter auto-enhancement mode and its session protocol; idle
+  enhancement remains available.
 
 ## 0.2.0
 

@@ -1,6 +1,6 @@
 use crate::input::InputTracker;
 use agent_wrapper_core::session::{
-    AutoTrigger, AutoTriggerKind, SessionRecord, SessionRequest, SessionResponse, SessionStatus,
+    AutoTrigger, SessionRecord, SessionRequest, SessionResponse, SessionStatus,
     AUTO_TRIGGER_VERSION, MAX_SESSION_MESSAGE_BYTES,
 };
 use agent_wrapper_core::{AgentWrapperError, Config, Result};
@@ -8,17 +8,14 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
 
 const MAX_INJECT_CHARS: usize = 200_000;
 const AUTO_IDLE_DELAY: Duration = Duration::from_millis(2500);
-const AUTO_ACK_TIMEOUT: Duration = Duration::from_secs(5);
-const AUTO_HOLD_TIMEOUT: Duration = Duration::from_secs(180);
 const APP_HEARTBEAT_MAX_AGE: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Copy, Default)]
 struct AutoSettings {
-    auto_enter: bool,
     auto_idle: bool,
 }
 
@@ -26,13 +23,6 @@ struct AutoSettings {
 struct AutoSettingsCache {
     modified: Option<SystemTime>,
     settings: AutoSettings,
-}
-
-struct PendingEnter {
-    nonce: u64,
-    bytes: Vec<u8>,
-    created_at: Instant,
-    acked_at: Option<Instant>,
 }
 
 fn app_is_running() -> bool {
@@ -53,8 +43,6 @@ pub struct SharedSession {
     auto_cache: Mutex<AutoSettingsCache>,
     input_generation: AtomicU64,
     last_idle_generation: AtomicU64,
-    pending_enter: Mutex<Option<PendingEnter>>,
-    suppress_auto_enter: AtomicBool,
 }
 
 impl SharedSession {
@@ -108,7 +96,6 @@ impl SharedSession {
         if cache.modified != modified {
             if let Ok(config) = Config::load(None) {
                 cache.settings = AutoSettings {
-                    auto_enter: config.general.auto_enter,
                     auto_idle: config.general.auto_idle,
                 };
             }
@@ -128,146 +115,10 @@ impl SharedSession {
             .unwrap_or(false)
     }
 
-    /// Withhold a plain Enter when automatic enhancement is enabled and the
-    /// mirrored draft is trustworthy. The app acknowledges, shows candidates,
-    /// and either injects one or releases the original Enter.
-    pub fn try_begin_pending_enter(&self, bytes: &[u8], now_ms: u64) -> bool {
-        // The candidate that was just injected must be sendable with Enter
-        // without being enhanced a second time.
-        if self.suppress_auto_enter.swap(false, Ordering::Relaxed) {
-            return false;
-        }
-        if !self.auto_settings().auto_enter || !app_is_running() || !self.accepts_submit() {
-            return false;
-        }
-        let Some(snapshot) = self.snapshot() else {
-            return false;
-        };
-        if !snapshot.available || snapshot.draft.trim().is_empty() {
-            return false;
-        }
-        let Ok(mut pending) = self.pending_enter.lock() else {
-            return false;
-        };
-        if pending.is_some() {
-            return false;
-        }
-        let trigger = AutoTrigger {
-            version: AUTO_TRIGGER_VERSION,
-            session_id: self.record.id.clone(),
-            kind: AutoTriggerKind::Enter,
-            nonce: now_ms,
-            created_at: now_ms,
-        };
-        if trigger.write().is_err() {
-            return false;
-        }
-        *pending = Some(PendingEnter {
-            nonce: now_ms,
-            bytes: bytes.to_vec(),
-            created_at: Instant::now(),
-            acked_at: None,
-        });
-        true
-    }
-
-    pub fn accept_auto(&self, nonce: u64) -> Result<()> {
-        let mut pending = self
-            .pending_enter
-            .lock()
-            .map_err(|_| AgentWrapperError::Session("auto enhancement state unavailable".into()))?;
-        match pending.as_mut() {
-            Some(entry) if entry.nonce == nonce => {
-                entry.acked_at = Some(Instant::now());
-                Ok(())
-            }
-            _ => Err(AgentWrapperError::Session(
-                "auto enhancement request expired".into(),
-            )),
-        }
-    }
-
-    pub fn release_enter(&self, nonce: u64) -> Result<()> {
-        let pending = {
-            let mut guard = self.pending_enter.lock().map_err(|_| {
-                AgentWrapperError::Session("auto enhancement state unavailable".into())
-            })?;
-            match guard.as_ref() {
-                Some(entry) if entry.nonce == nonce => guard.take(),
-                Some(_) => {
-                    return Err(AgentWrapperError::Session(
-                        "auto enhancement nonce mismatch".into(),
-                    ))
-                }
-                None => None,
-            }
-        };
-        match pending {
-            Some(entry) => self.forward_pending(entry),
-            None => Ok(()),
-        }
-    }
-
-    fn clear_pending_after_inject(&self, nonce: Option<u64>) {
-        let Some(nonce) = nonce else {
-            return;
-        };
-        if let Ok(mut pending) = self.pending_enter.lock() {
-            if pending.as_ref().is_some_and(|entry| entry.nonce == nonce) {
-                *pending = None;
-            }
-        }
-    }
-
-    fn forward_pending(&self, pending: PendingEnter) -> Result<()> {
-        let mut writer = self
-            .writer
-            .lock()
-            .map_err(|_| AgentWrapperError::Session("terminal writer is unavailable".into()))?;
-        writer
-            .write_all(&pending.bytes)
-            .and_then(|_| writer.flush())
-            .map_err(|error| AgentWrapperError::Session(error.to_string()))?;
-        drop(writer);
-        if let Ok(mut tracker) = self.tracker.lock() {
-            tracker.feed(&pending.bytes, SessionRecord::now_ms());
-        }
-        Ok(())
-    }
-
-    /// Called periodically by the wrapper. Releases an Enter the app never
-    /// acknowledged, and triggers idle enhancement after a typing pause.
+    /// Called periodically by the wrapper. Triggers idle enhancement after a
+    /// typing pause.
     pub fn tick_auto(&self) {
-        let expired = {
-            let Ok(mut pending) = self.pending_enter.lock() else {
-                return;
-            };
-            let expired = match pending.as_ref() {
-                Some(entry) => match entry.acked_at {
-                    Some(acked_at) => Instant::now().duration_since(acked_at) > AUTO_HOLD_TIMEOUT,
-                    None => Instant::now().duration_since(entry.created_at) > AUTO_ACK_TIMEOUT,
-                },
-                None => false,
-            };
-            if expired {
-                pending.take()
-            } else {
-                None
-            }
-        };
-        if let Some(entry) = expired {
-            let _ = self.forward_pending(entry);
-        }
-
         if !self.auto_settings().auto_idle || !app_is_running() || !self.accepts_submit() {
-            return;
-        }
-        if self
-            .pending_enter
-            .lock()
-            .map(|pending| pending.is_some())
-            .unwrap_or(true)
-        {
             return;
         }
         let Some(snapshot) = self.snapshot() else {
@@ -289,7 +140,6 @@ impl SharedSession {
         let trigger = AutoTrigger {
             version: AUTO_TRIGGER_VERSION,
             session_id: self.record.id.clone(),
-            kind: AutoTriggerKind::Idle,
             nonce: now,
             created_at: now,
         };
@@ -299,12 +149,7 @@ impl SharedSession {
         }
     }
 
-    fn inject(
-        &self,
-        text: &str,
-        expected_draft: Option<&str>,
-        auto_nonce: Option<u64>,
-    ) -> Result<String> {
+    fn inject(&self, text: &str, expected_draft: Option<&str>) -> Result<String> {
         if let Some(expected) = expected_draft {
             let current = self
                 .tracker
@@ -345,12 +190,10 @@ impl SharedSession {
         if let Ok(mut tracker) = self.tracker.lock() {
             tracker.set_text(&text, now);
         }
-        self.suppress_auto_enter.store(true, Ordering::Relaxed);
         self.last_idle_generation.store(
             self.input_generation.load(Ordering::Relaxed),
             Ordering::Relaxed,
         );
-        self.clear_pending_after_inject(auto_nonce);
         Ok(if self.bracketed_paste() {
             "bracketed-paste".to_string()
         } else {
@@ -388,8 +231,6 @@ impl SessionHost {
             auto_cache: Mutex::new(AutoSettingsCache::default()),
             input_generation: AtomicU64::new(0),
             last_idle_generation: AtomicU64::new(0),
-            pending_enter: Mutex::new(None),
-            suppress_auto_enter: AtomicBool::new(false),
         });
         let stop = Arc::new(AtomicBool::new(false));
         let thread_state = Arc::clone(&shared);
@@ -440,10 +281,7 @@ fn handle_connection(mut stream: TcpStream, shared: &SharedSession) -> std::io::
     let response = match serde_json::from_str::<SessionRequest>(line.trim()) {
         Ok(request) => {
             let token = match &request {
-                SessionRequest::Status { token }
-                | SessionRequest::Inject { token, .. }
-                | SessionRequest::AcceptAuto { token, .. }
-                | SessionRequest::ReleaseEnter { token, .. } => token,
+                SessionRequest::Status { token } | SessionRequest::Inject { token, .. } => token,
             };
             if token != &shared.record.token {
                 SessionResponse::error("invalid session token")
@@ -455,22 +293,11 @@ fn handle_connection(mut stream: TcpStream, shared: &SharedSession) -> std::io::
                     SessionRequest::Inject {
                         text,
                         expected_draft,
-                        auto_nonce,
                         ..
-                    } => match shared.inject(&text, expected_draft.as_deref(), auto_nonce) {
+                    } => match shared.inject(&text, expected_draft.as_deref()) {
                         Ok(method) => SessionResponse::method(method),
                         Err(error) => SessionResponse::error(error.to_string()),
                     },
-                    SessionRequest::AcceptAuto { nonce, .. } => match shared.accept_auto(nonce) {
-                        Ok(()) => SessionResponse::ok(),
-                        Err(error) => SessionResponse::error(error.to_string()),
-                    },
-                    SessionRequest::ReleaseEnter { nonce, .. } => {
-                        match shared.release_enter(nonce) {
-                            Ok(()) => SessionResponse::ok(),
-                            Err(error) => SessionResponse::error(error.to_string()),
-                        }
-                    }
                 }
             }
         }

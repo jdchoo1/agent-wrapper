@@ -4,7 +4,7 @@ mod context;
 mod generation;
 mod integration;
 
-use agent_wrapper_core::session::{AutoTrigger, AutoTriggerKind, SessionRecord};
+use agent_wrapper_core::session::{AutoTrigger, SessionRecord};
 use agent_wrapper_core::{
     Candidate, Config, EnhanceMode, Language, ModelClient, ModelConfig, ModelProvider, ModelStatus,
 };
@@ -93,7 +93,6 @@ struct QuickSession {
 
 #[derive(Debug, Clone, Serialize)]
 struct AutoTriggerInfo {
-    kind: AutoTriggerKind,
     nonce: u64,
 }
 
@@ -374,24 +373,11 @@ fn spawn_auto_watcher(app: AppHandle) {
                 let Ok(record) = SessionRecord::load(&trigger.session_id) else {
                     continue;
                 };
-                if trigger.kind == AutoTriggerKind::Enter
-                    && record.accept_auto(trigger.nonce).is_err()
-                {
-                    continue;
-                }
                 let status = match record.status() {
                     Ok(status) => status,
-                    Err(_) => {
-                        if trigger.kind == AutoTriggerKind::Enter {
-                            let _ = record.release_enter(trigger.nonce);
-                        }
-                        continue;
-                    }
+                    Err(_) => continue,
                 };
                 if !status.draft_available || status.draft.trim().is_empty() {
-                    if trigger.kind == AutoTriggerKind::Enter {
-                        let _ = record.release_enter(trigger.nonce);
-                    }
                     continue;
                 }
                 let project = Path::new(&status.cwd)
@@ -409,16 +395,11 @@ fn spawn_auto_watcher(app: AppHandle) {
                         cwd: status.cwd,
                     }),
                     auto: Some(AutoTriggerInfo {
-                        kind: trigger.kind,
                         nonce: trigger.nonce,
                     }),
                 };
                 show_main(&app);
-                if app.emit("quick-enhance", payload).is_err()
-                    && trigger.kind == AutoTriggerKind::Enter
-                {
-                    let _ = record.release_enter(trigger.nonce);
-                }
+                let _ = app.emit("quick-enhance", payload);
             }
         }
     });
@@ -687,16 +668,10 @@ async fn inject_candidate(
     session_id: String,
     text: String,
     expected_draft: Option<String>,
-    auto_nonce: Option<u64>,
 ) -> Result<(), String> {
     let language = current_language();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        integration::inject_candidate_guarded(
-            &session_id,
-            &text,
-            expected_draft.as_deref(),
-            auto_nonce,
-        )
+        integration::inject_candidate_guarded(&session_id, &text, expected_draft.as_deref())
     })
     .await
     .map_err(|error| {
@@ -722,18 +697,6 @@ async fn session_draft(session_id: String) -> Result<SessionDraft, String> {
             draft: status.draft,
             available: status.draft_available,
         })
-    })
-    .await
-    .map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
-async fn release_auto_enter(session_id: String, nonce: u64) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let record = SessionRecord::load(&session_id).map_err(|error| error.to_string())?;
-        record
-            .release_enter(nonce)
-            .map_err(|error| error.to_string())
     })
     .await
     .map_err(|error| error.to_string())?
@@ -979,8 +942,7 @@ fn main() {
             open_data_dir,
             clear_cache,
             frontend_ready,
-            session_draft,
-            release_auto_enter
+            session_draft
         ])
         .run(tauri::generate_context!())
         .expect("error while running the agent-wrapper desktop app");

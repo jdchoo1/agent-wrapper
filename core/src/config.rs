@@ -171,8 +171,6 @@ pub struct GeneralConfig {
     pub auto_start: bool,
     pub include_agent_context: bool,
     pub language: Language,
-    /// Intercept Enter in `aw` sessions and show candidates before sending.
-    pub auto_enter: bool,
     /// Generate candidates after the user stops typing in an `aw` session.
     pub auto_idle: bool,
 }
@@ -185,7 +183,6 @@ impl Default for GeneralConfig {
             auto_start: true,
             include_agent_context: true,
             language: Language::Zh,
-            auto_enter: false,
             auto_idle: false,
         }
     }
@@ -420,7 +417,6 @@ mod tests {
         assert_eq!(config.model.provider, ModelProvider::Ollama);
         assert!(config.general.include_agent_context);
         assert_eq!(config.general.language, Language::Zh);
-        assert!(!config.general.auto_enter);
         assert!(!config.general.auto_idle);
         assert!(config.hotkey.enabled);
     }

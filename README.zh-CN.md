@@ -49,8 +49,7 @@ Agent，把最终选择权留给你，并且不会替你发送任何内容。
 - **设置自动保存、热键录制、托盘常驻、可选开机自启、生成进度、系统通知，
   以及生成中断。**
 - **中英文界面**：应用与托盘菜单可随时切换中英文，选择会自动保存。
-- **可选自动增强**：在终端拦截 Enter 先展示候选，或输入停顿后自动生成候选；
-  两者默认关闭。
+- **可选空闲自动增强**：输入停顿后自动生成候选；默认关闭。
 - **Rust + Tauri + React**，无遥测，本地占用小。
 
 ## 工作方式
@@ -155,7 +154,6 @@ mode = "dev"        # dev | image | general
 auto_start = true
 include_agent_context = true
 language = "zh"     # zh | en
-auto_enter = false  # 终端里拦截 Enter，先展示候选
 auto_idle = false   # 输入停顿后自动生成候选
 
 [hotkey]

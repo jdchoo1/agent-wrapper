@@ -56,8 +56,8 @@ hands, and never sends a prompt for you.
   in-flight generation.
 - **Bilingual interface** — switch the app and tray menu between 中文 and
   English; the choice is saved automatically.
-- **Optional auto modes** — hold Enter to enhance in the terminal, or generate
-  candidates automatically after a typing pause. Both are off by default.
+- **Optional idle enhancement** — generate candidates automatically after a
+  typing pause. It is off by default.
 - **Rust + Tauri + React** with a small local footprint and no telemetry.
 
 ## How it works
@@ -171,7 +171,6 @@ mode = "dev"        # dev | image | general
 auto_start = true
 include_agent_context = true
 language = "en"     # zh | en
-auto_enter = false  # hold Enter in aw sessions and show candidates
 auto_idle = false   # generate candidates after a typing pause
 
 [hotkey]

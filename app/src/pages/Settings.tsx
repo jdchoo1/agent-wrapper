@@ -604,21 +604,7 @@ export function Settings({
             </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="flex h-full items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
-              <div>
-                <p className="text-xs font-medium">{t("autoEnterTitle")}</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                  {t("autoEnterDesc")}
-                </p>
-              </div>
-              <Switch
-                checked={config.general.auto_enter}
-                onChange={(checked) => patchGeneral({ auto_enter: checked })}
-                label={t("autoEnterTitle")}
-              />
-            </div>
-
+          <div className="grid gap-3">
             <div className="flex h-full items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
               <div>
                 <p className="text-xs font-medium">{t("autoIdleTitle")}</p>
