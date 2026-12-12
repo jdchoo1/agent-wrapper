@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core"]
+members = ["core", "agent-wrapper"]
 exclude = ["app/src-tauri"]
 default-members = ["core"]
 
@@ -10,7 +10,7 @@ edition = "2021"
 rust-version = "1.82"
 license = "MIT"
 authors = ["jdchoo1"]
-repository = "https://github.com/jdchoo1/prompt-filter"
+repository = "https://github.com/jdchoo1/agent-wrapper"
 
 [workspace.dependencies]
 thiserror = "2.0"

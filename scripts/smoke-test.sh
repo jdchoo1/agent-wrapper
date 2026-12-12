@@ -16,4 +16,4 @@ cd "$ROOT/app"
 pnpm install --frozen-lockfile
 pnpm build
 
-echo "prompt-filter smoke test passed"
+echo "agent-wrapper smoke test passed"

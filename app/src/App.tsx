@@ -12,7 +12,11 @@ import { Toaster, toast } from "sonner";
 import appIcon from "./assets/app-icon.png";
 import { BootScreen } from "./components/BootScreen";
 import { Button } from "./components/ui/button";
-import { api, type BootstrapStatus } from "./lib/api";
+import {
+  api,
+  type BootstrapStatus,
+  type QuickEnhancePayload,
+} from "./lib/api";
 import { cn } from "./lib/utils";
 import { Picker } from "./pages/Picker";
 import { Settings } from "./pages/Settings";
@@ -22,7 +26,7 @@ type View = "picker" | "settings";
 const PAGE_META: Record<View, { title: string; desc: string }> = {
   picker: {
     title: "提示词增强",
-    desc: "本地 Ollama 或外部 Provider 生成候选，选择后写回剪贴板",
+    desc: "本地或外部模型生成候选，选择后回填终端或复制到剪贴板",
   },
   settings: {
     title: "设置",
@@ -67,7 +71,9 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [view, setView] = useState<View>("picker");
-  const [quick, setQuick] = useState<{ text: string; nonce: number } | null>(null);
+  const [quick, setQuick] = useState<
+    (QuickEnhancePayload & { nonce: number }) | null
+  >(null);
   const bootStarted = useRef(Date.now());
   const [bootVisible, setBootVisible] = useState(true);
   const [bootExiting, setBootExiting] = useState(false);
@@ -99,9 +105,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const pending = listen<{ text?: string }>("quick-enhance", (event) => {
+    const pending = listen<QuickEnhancePayload>("quick-enhance", (event) => {
       setView("picker");
-      setQuick({ text: event.payload.text ?? "", nonce: Date.now() });
+      setQuick({
+        text: event.payload.text ?? "",
+        source: event.payload.source === "terminal" ? "terminal" : "clipboard",
+        session: event.payload.session ?? null,
+        nonce: Date.now(),
+      });
     });
     return () => {
       void pending.then((unlisten) => unlisten());
@@ -191,11 +202,11 @@ export default function App() {
       <aside className="flex w-14 shrink-0 select-none flex-col items-center border-r border-border bg-card py-3">
         <div
           className="mb-3 h-8 w-8 overflow-hidden rounded-lg"
-          title="prompt-filter"
+          title="agent-wrapper"
         >
           <img
             src={appIcon}
-            alt="prompt-filter"
+            alt="agent-wrapper"
             className="h-full w-full object-cover"
           />
         </div>

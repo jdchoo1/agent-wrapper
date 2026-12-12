@@ -1,4 +1,4 @@
-# Copy this file to ~/.prompt-filter/config.toml
+# Copy this file to ~/.agent-wrapper/config.toml
 
 [model]
 # ollama | openai
@@ -24,6 +24,8 @@ candidate_count = 3
 # dev | image | general
 mode = "dev"
 auto_start = true
+# Include recent agent conversation and repository state in enhancement.
+include_agent_context = true
 
 [hotkey]
 enabled = true

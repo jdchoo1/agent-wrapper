@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
-/// Errors returned by the prompt-filter core.
+/// Errors returned by the agent-wrapper core.
 #[derive(Debug, thiserror::Error)]
-pub enum PromptFilterError {
+pub enum AgentWrapperError {
     #[error("configuration error: {0}")]
     Config(String),
 
@@ -28,11 +28,14 @@ pub enum PromptFilterError {
     #[error("invalid input: {0}")]
     InvalidInput(String),
 
+    #[error("session integration failed: {0}")]
+    Session(String),
+
     #[error("{0}")]
     Other(String),
 }
 
-impl PromptFilterError {
+impl AgentWrapperError {
     pub fn io(path: impl AsRef<std::path::Path>, source: std::io::Error) -> Self {
         Self::Io {
             path: path.as_ref().to_path_buf(),
@@ -41,4 +44,4 @@ impl PromptFilterError {
     }
 }
 
-pub type Result<T> = std::result::Result<T, PromptFilterError>;
+pub type Result<T> = std::result::Result<T, AgentWrapperError>;

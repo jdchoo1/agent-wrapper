@@ -1,12 +1,14 @@
 [package]
-name = "prompt-filter-app"
+name = "agent-wrapper-app"
 description = "Model-agnostic pre-send prompt enhancer with N candidates and a global hotkey"
 version = "0.2.0"
 edition = "2021"
 rust-version = "1.82"
 license = "MIT"
 authors = ["jdchoo1"]
-repository = "https://github.com/jdchoo1/prompt-filter"
+repository = "https://github.com/jdchoo1/agent-wrapper"
+keywords = ["tauri", "prompt-engineering", "llm", "ollama", "desktop-app"]
+categories = ["development-tools"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -18,7 +20,10 @@ tauri-plugin-clipboard-manager = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
 serde = { version = "1", features = ["derive"] }
-prompt-filter-core = { path = "../../core" }
+serde_json = "1"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+tokio = { version = "1", features = ["macros", "sync"] }
+agent-wrapper-core = { path = "../../core" }
 
 [features]
 default = ["custom-protocol"]

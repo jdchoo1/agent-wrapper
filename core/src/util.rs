@@ -1,4 +1,4 @@
-use crate::error::{PromptFilterError, Result};
+use crate::error::{AgentWrapperError, Result};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -6,27 +6,27 @@ use uuid::Uuid;
 
 pub fn home_dir() -> Result<PathBuf> {
     dirs::home_dir()
-        .ok_or_else(|| PromptFilterError::Config("could not determine home directory".into()))
+        .ok_or_else(|| AgentWrapperError::Config("could not determine home directory".into()))
 }
 
 /// Write a file atomically by writing a sibling temporary file and renaming it.
 pub fn atomic_write(path: &Path, contents: &[u8]) -> Result<()> {
     let parent = path.parent().ok_or_else(|| {
-        PromptFilterError::InvalidInput(format!("path has no parent: {}", path.display()))
+        AgentWrapperError::InvalidInput(format!("path has no parent: {}", path.display()))
     })?;
-    fs::create_dir_all(parent).map_err(|e| PromptFilterError::io(parent, e))?;
+    fs::create_dir_all(parent).map_err(|e| AgentWrapperError::io(parent, e))?;
 
     let file_name = path
         .file_name()
         .and_then(|name| name.to_str())
-        .unwrap_or("prompt-filter.tmp");
+        .unwrap_or("agent-wrapper.tmp");
     let tmp = parent.join(format!(".{file_name}.{}.tmp", Uuid::new_v4()));
     {
-        let mut file = fs::File::create(&tmp).map_err(|e| PromptFilterError::io(&tmp, e))?;
+        let mut file = fs::File::create(&tmp).map_err(|e| AgentWrapperError::io(&tmp, e))?;
         file.write_all(contents)
-            .map_err(|e| PromptFilterError::io(&tmp, e))?;
+            .map_err(|e| AgentWrapperError::io(&tmp, e))?;
         file.sync_all()
-            .map_err(|e| PromptFilterError::io(&tmp, e))?;
+            .map_err(|e| AgentWrapperError::io(&tmp, e))?;
     }
 
     match fs::rename(&tmp, path) {
@@ -36,11 +36,11 @@ pub fn atomic_write(path: &Path, contents: &[u8]) -> Result<()> {
             // after removing the target; a concurrent writer can still race, but
             // the temporary file prevents partial content.
             if path.exists() {
-                fs::remove_file(path).map_err(|e| PromptFilterError::io(path, e))?;
-                fs::rename(&tmp, path).map_err(|e| PromptFilterError::io(path, e))
+                fs::remove_file(path).map_err(|e| AgentWrapperError::io(path, e))?;
+                fs::rename(&tmp, path).map_err(|e| AgentWrapperError::io(path, e))
             } else {
                 let _ = fs::remove_file(&tmp);
-                Err(PromptFilterError::io(path, first_error))
+                Err(AgentWrapperError::io(path, first_error))
             }
         }
     }
@@ -50,7 +50,7 @@ pub fn read_optional(path: &Path) -> Result<Option<String>> {
     match fs::read_to_string(path) {
         Ok(contents) => Ok(Some(contents)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(PromptFilterError::io(path, error)),
+        Err(error) => Err(AgentWrapperError::io(path, error)),
     }
 }
 

@@ -1,0 +1,88 @@
+name: Bug report
+description: Report a reproducible problem without secrets or private prompts.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve agent-wrapper. **Remove API keys, tokens,
+        private prompts, and transcript contents from logs and screenshots.**
+        Security issues should use the private channel in SECURITY.md.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      placeholder: |
+        1. Start...
+        2. Configure...
+        3. Press...
+        4. See...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: agent-wrapper version
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - Other / not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Usage mode
+      options:
+        - Clipboard hotkey
+        - aw terminal wrapper
+        - In-app draft generation
+        - Build or installation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and version (if using aw)
+      placeholder: "Claude Code 2.1.x / OpenCode ... / pi ..."
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Model provider
+      options:
+        - Ollama (local or self-hosted)
+        - OpenAI-compatible external provider
+        - Not relevant to this bug
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, errors or screenshots
+      description: Paste only the relevant lines after removing secrets.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues for the same problem.
+          required: true
+        - label: I removed API keys, tokens and private content from this report.
+          required: true

@@ -49,7 +49,7 @@ jobs:
           node-version: 24
       - uses: pnpm/action-setup@v4
         with:
-          version: 12
+          version: 12.18.0
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -63,6 +63,8 @@ jobs:
       - name: Build Tauri bundle
         working-directory: app
         run: pnpm tauri build --bundles ${{ matrix.bundles }} ${{ matrix.target_arg }}
+      - name: Build terminal wrapper
+        run: cargo build --release -p agent-wrapper ${{ matrix.target_arg }}
       - name: Collect bundles
         shell: bash
         run: |
@@ -71,11 +73,27 @@ jobs:
           find app/src-tauri/target -type f -path '*/release/bundle/*' \
             \( -name '*.dmg' -o -name '*.deb' -o -name '*.AppImage' -o -name '*.exe' -o -name '*.msi' \) \
             -exec cp {} dist-tauri/ \;
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cp target/release/aw.exe "dist-tauri/aw-${{ matrix.target }}.exe"
+          elif [ -n "${{ matrix.target_arg }}" ]; then
+            cp "target/${{ matrix.target }}/release/aw" "dist-tauri/aw-${{ matrix.target }}"
+          else
+            cp target/release/aw "dist-tauri/aw-${{ matrix.target }}"
+          fi
+          (
+            cd dist-tauri
+            checksums="SHA256SUMS-${{ matrix.target }}"
+            if command -v sha256sum >/dev/null 2>&1; then
+              sha256sum * > "$checksums"
+            else
+              shasum -a 256 * > "$checksums"
+            fi
+          )
           test -n "$(ls -A dist-tauri)"
           ls -lh dist-tauri
       - uses: actions/upload-artifact@v4
         with:
-          name: prompt-filter-${{ matrix.target }}
+          name: agent-wrapper-${{ matrix.target }}
           path: dist-tauri/*
           if-no-files-found: error
 

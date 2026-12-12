@@ -14,6 +14,7 @@ import {
   Minimize2,
   SlidersHorizontal,
   Sparkles,
+  Square,
   Wand2,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -34,6 +35,8 @@ import {
   type BootstrapStatus,
   type Candidate,
   type EnhanceMode,
+  type QuickEnhancePayload,
+  type QuickSession,
 } from "../lib/api";
 import { formatHotkey } from "../lib/hotkey";
 import { cn } from "../lib/utils";
@@ -108,7 +111,7 @@ export function Picker({
   quick,
 }: {
   status: BootstrapStatus;
-  quick: { text: string; nonce: number } | null;
+  quick: (QuickEnhancePayload & { nonce: number }) | null;
 }) {
   const [draft, setDraft] = useState("");
   const [mode, setMode] = useState<EnhanceMode>(status.config.general.mode);
@@ -117,13 +120,20 @@ export function Picker({
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [activeSession, setActiveSession] = useState<QuickSession | null>(null);
   const lastNonce = useRef(0);
   const cardsRef = useRef<HTMLDivElement | null>(null);
+  const nextRequestId = useRef(0);
+  const activeRequest = useRef<number | null>(null);
 
   const count = status.config.general.candidate_count;
   const activeMode = MODES.find((item) => item.id === mode) ?? MODES[0];
 
-  const generate = async (text: string, nextMode = mode) => {
+  const generate = async (
+    text: string,
+    nextMode = mode,
+    sessionId = activeSession?.id ?? null,
+  ) => {
     if (!text.trim()) {
       toast.error("请先输入草稿");
       return;
@@ -132,13 +142,16 @@ export function Picker({
       toast.info("正在生成，请稍候");
       return;
     }
+    const requestId = ++nextRequestId.current;
+    activeRequest.current = requestId;
     setBusy(true);
     setElapsed(0);
     setError(null);
     setCandidates([]);
     setSelected(0);
     try {
-      const list = await api.enhance(text, nextMode);
+      const list = await api.enhance(text, nextMode, sessionId, requestId);
+      if (activeRequest.current !== requestId) return;
       setCandidates(list);
       setSelected(0);
       window.setTimeout(
@@ -162,11 +175,28 @@ export function Picker({
         });
       }
     } catch (reason) {
+      if (activeRequest.current !== requestId) return;
       setError(String(reason));
       toast.error(String(reason));
     } finally {
-      setBusy(false);
+      if (activeRequest.current === requestId) {
+        activeRequest.current = null;
+        setBusy(false);
+      }
     }
+  };
+
+  const stopGeneration = () => {
+    const requestId = activeRequest.current;
+    if (requestId === null) return;
+    activeRequest.current = null;
+    void api.cancelEnhance(requestId).catch(() => undefined);
+    setBusy(false);
+    setElapsed(0);
+    setCandidates([]);
+    setSelected(0);
+    setError(null);
+    toast.info("已停止生成");
   };
 
   useEffect(() => {
@@ -185,18 +215,35 @@ export function Picker({
       toast.info("正在生成，请稍候再试");
       return;
     }
+    setActiveSession(quick.session ?? null);
     setDraft(quick.text);
     setCandidates([]);
     if (quick.text.trim()) {
-      toast.info("已从剪贴板读取草稿");
-      void generate(quick.text);
+      if (quick.session) {
+        toast.info(`已从 ${quick.session.agent} · ${quick.session.project} 读取草稿`);
+      } else {
+        toast.info("已从剪贴板读取草稿");
+      }
+      void generate(quick.text, mode, quick.session?.id ?? null);
     } else {
-      toast.warning("剪贴板为空：请先复制草稿，或直接在下方输入");
+      toast.warning("没有可用的草稿：请在终端输入，或先复制内容");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quick]);
 
   const useCandidate = async (candidate: Candidate) => {
+    if (activeSession) {
+      try {
+        await api.injectCandidate(activeSession.id, candidate.content);
+        toast.success(`已回填到 ${activeSession.agent}，检查后按 Enter 发送`);
+        await api.hideMain();
+      } catch (reason) {
+        await api.copyToClipboard(candidate.content).catch(() => undefined);
+        toast.error(`回填失败，已复制到剪贴板：${reason}`);
+      }
+      return;
+    }
+
     try {
       await api.copyToClipboard(candidate.content);
       toast.success("已复制，回到输入框粘贴后发送");
@@ -336,15 +383,12 @@ export function Picker({
         ))}
         <Button
           className="ml-auto h-9 gap-1.5"
-          onClick={() => void generate(draft)}
-          disabled={busy}
+          variant={busy ? "outline" : "default"}
+          title={busy ? "停止当前生成" : undefined}
+          onClick={() => (busy ? stopGeneration() : void generate(draft))}
         >
-          {busy ? (
-            <Loader2 size={14} className="animate-spin" />
-          ) : (
-            <Wand2 size={14} />
-          )}
-          {busy ? "生成中…" : `生成方案`}
+          {busy ? <Square size={13} /> : <Wand2 size={14} />}
+          {busy ? "停止生成" : `生成方案`}
         </Button>
       </div>
 
@@ -356,11 +400,16 @@ export function Picker({
               输入草稿
             </CardTitle>
             <CardDescription>
-              热键读取剪贴板，不会读取 Claude 输入框里未发送的文字。
+              {activeSession
+                ? `已连接 ${activeSession.agent} · ${activeSession.project}；热键直接读取终端里的草稿。`
+                : "热键优先读取通过 aw 启动的终端会话；没有会话时读取剪贴板。"}
             </CardDescription>
           </div>
-          <Badge tone="primary" className="shrink-0">
-            模型生成
+          <Badge
+            tone={activeSession ? "success" : "primary"}
+            className="shrink-0"
+          >
+            {activeSession ? `终端 · ${activeSession.agent}` : "模型生成"}
           </Badge>
         </CardHeader>
         <CardContent className="px-5 pb-4 pt-2">
@@ -372,11 +421,11 @@ export function Picker({
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              复制草稿后按
+              按
               <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-sans text-[10px] text-foreground">
                 {hotkeyLabel}
               </kbd>
-              自动读取
+              读取终端输入；没有终端会话时读取剪贴板
             </span>
             <span className="tabular-nums">{draft.length} 字符</span>
           </div>
@@ -401,15 +450,26 @@ export function Picker({
                 <p className="text-[11px] text-muted-foreground">
                   模型生成通常需要 20–30 秒；生成期间界面可以正常操作。
                 </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  title="隐藏窗口，生成完成后发送系统通知"
-                  onClick={() => void api.hideMain()}
-                >
-                  <Minimize2 size={12} />
-                  后台生成
-                </Button>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    title="立即停止当前生成"
+                    onClick={stopGeneration}
+                  >
+                    <Square size={12} />
+                    停止
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    title="隐藏窗口，生成完成后发送系统通知"
+                    onClick={() => void api.hideMain()}
+                  >
+                    <Minimize2 size={12} />
+                    后台生成
+                  </Button>
+                </div>
               </div>
             </div>
           )}
@@ -448,11 +508,13 @@ export function Picker({
                 ) : (
                   <Sparkles size={22} className="text-primary" />
                 )}
-                <p>{busy ? "正在生成候选…" : "复制草稿后按热键，或在上方输入草稿。"}</p>
+                <p>{busy ? "正在生成候选…" : "在终端输入草稿后按热键，或在上方输入草稿。"}</p>
                 <p className="text-[11px]">
                   {busy
                     ? "模型生成需要一些时间，请稍候。"
-                    : "选择后只写入剪贴板，不会自动发送。"}
+                    : activeSession
+                      ? "选择后会回填到终端，不会自动发送。"
+                      : "选择后只写入剪贴板，不会自动发送。"}
                 </p>
               </div>
             ) : (
@@ -494,7 +556,11 @@ export function Picker({
                         <Button
                           size="sm"
                           variant={selected === index ? "default" : "outline"}
-                          title="复制该方案并返回输入框"
+                          title={
+                            activeSession
+                              ? "回填该方案到终端输入框"
+                              : "复制该方案并返回输入框"
+                          }
                           onClick={(event) => {
                             event.stopPropagation();
                             void useCandidate(candidate);
