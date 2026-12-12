@@ -1,7 +1,7 @@
 {
   "name": "agent-wrapper-app",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.1.0",
   "description": "Local-first pre-send prompt enhancer for terminal AI agents, built with Tauri, React and Rust.",
   "homepage": "https://github.com/jdchoo1/agent-wrapper#readme",
   "repository": {

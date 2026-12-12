@@ -90,7 +90,7 @@ agent wrapper diagram."
 
 ## Release discoverability
 
-- Use semantic version tags such as `v0.2.0`.
+- Use semantic version tags such as `v0.1.0`.
 - Give every release a short title and a summary of user-visible changes.
 - Attach installers, per-platform `aw-<target>` binaries, and the matching
   `SHA256SUMS-<target>` file.
