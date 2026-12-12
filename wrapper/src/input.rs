@@ -32,6 +32,11 @@ enum State {
     Osc,
     /// An `ESC` inside an OSC, waiting for the string terminator.
     OscEscape,
+    /// DCS/APC/PM terminal response, ignored until ST.
+    StringSequence,
+    StringSequenceEscape,
+    /// X10 mouse report; the payload is exactly three bytes.
+    Mouse(u8),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,6 +78,22 @@ impl InputTracker {
         matches!(self.state, State::Normal)
     }
 
+    /// Short state name used by the optional input trace.
+    pub fn state_name(&self) -> &'static str {
+        match self.state {
+            State::Normal => "normal",
+            State::Escape => "escape",
+            State::Csi(_) => "csi",
+            State::Paste => "paste",
+            State::OscStart => "osc-start",
+            State::Osc => "osc",
+            State::OscEscape => "osc-escape",
+            State::StringSequence => "string",
+            State::StringSequenceEscape => "string-escape",
+            State::Mouse(_) => "mouse",
+        }
+    }
+
     fn feed_byte(&mut self, byte: u8) {
         match std::mem::take(&mut self.state) {
             State::Normal => self.feed_normal(byte),
@@ -94,8 +115,8 @@ impl InputTracker {
                 if self.sequence_len > MAX_CONTROL_SEQUENCE_BYTES {
                     self.dirty = true;
                     self.state = State::Normal;
-                } else if byte == 0x07 {
-                    // BEL terminates OSC.
+                } else if byte == 0x07 || byte == 0x9c {
+                    // BEL or C1 ST terminates OSC.
                     self.state = State::Normal;
                 } else if byte == 0x1b {
                     self.state = State::OscEscape;
@@ -104,7 +125,7 @@ impl InputTracker {
                 }
             }
             State::OscEscape => {
-                if byte == b'\\' || byte == 0x07 {
+                if byte == b'\\' || byte == 0x07 || byte == 0x9c {
                     // ST or BEL terminates OSC.
                     self.state = State::Normal;
                 } else {
@@ -116,6 +137,39 @@ impl InputTracker {
                         self.state = State::Osc;
                     }
                 }
+            }
+            State::StringSequence => {
+                self.sequence_len += 1;
+                if self.sequence_len > MAX_CONTROL_SEQUENCE_BYTES {
+                    self.dirty = true;
+                    self.state = State::Normal;
+                } else if byte == 0x1b {
+                    self.state = State::StringSequenceEscape;
+                } else if byte == 0x07 || byte == 0x9c {
+                    self.state = State::Normal;
+                } else {
+                    self.state = State::StringSequence;
+                }
+            }
+            State::StringSequenceEscape => {
+                if byte == b'\\' || byte == 0x07 || byte == 0x9c {
+                    self.state = State::Normal;
+                } else {
+                    self.sequence_len += 1;
+                    if self.sequence_len > MAX_CONTROL_SEQUENCE_BYTES {
+                        self.dirty = true;
+                        self.state = State::Normal;
+                    } else {
+                        self.state = State::StringSequence;
+                    }
+                }
+            }
+            State::Mouse(remaining) => {
+                self.state = if remaining <= 1 {
+                    State::Normal
+                } else {
+                    State::Mouse(remaining - 1)
+                };
             }
             State::Csi(mut parameters) => {
                 parameters.push(byte);
@@ -134,9 +188,15 @@ impl InputTracker {
                         b'~' if params == b"201" => {
                             self.state = State::Normal;
                         }
+                        // xterm modifyOtherKeys reports, e.g. CSI 27;1;13~.
+                        b'~' if params.starts_with(b"27;") => {
+                            self.feed_modified_key(params);
+                            self.state = State::Normal;
+                        }
                         // Terminal replies to CSI queries (cursor position,
                         // device attributes, keyboard mode, window size,
-                        // focus) are not keystrokes.
+                        // focus, mode reports, cursor style, mouse) are not
+                        // keystrokes.
                         b'R' if is_cursor_position_report(params) => {
                             self.state = State::Normal;
                         }
@@ -153,6 +213,22 @@ impl InputTracker {
                             self.state = State::Normal;
                         }
                         b'I' | b'O' if params.is_empty() => {
+                            self.state = State::Normal;
+                        }
+                        b'y' => {
+                            // DECRPM / mode status report.
+                            self.state = State::Normal;
+                        }
+                        b'q' if params.contains(&b' ') => {
+                            // DECSCUSR cursor-style report.
+                            self.state = State::Normal;
+                        }
+                        b'M' if params.is_empty() => {
+                            // X10 mouse report: three payload bytes follow.
+                            self.state = State::Mouse(3);
+                        }
+                        b'M' | b'm' if params.first() == Some(&b'<') => {
+                            // SGR mouse report.
                             self.state = State::Normal;
                         }
                         // Kitty keyboard protocol: keys such as Enter,
@@ -234,6 +310,10 @@ impl InputTracker {
                 self.sequence_len = 0;
                 self.state = State::OscStart;
             }
+            b'P' | b'_' | b'^' => {
+                self.sequence_len = 0;
+                self.state = State::StringSequence;
+            }
             b'\r' | b'\n' => {
                 // Alt+Enter is used by several TUIs for a literal newline. We
                 // no longer know the exact buffer, so keep it unusable.
@@ -296,19 +376,20 @@ impl InputTracker {
             }
             // Backspace.
             8 | 127 => self.pop_char(),
-            // Ctrl+U clears the line.
-            117 if ctrl => {
+            // Ctrl+U clears the line. Some terminals report NAK (21) instead
+            // of the Unicode codepoint for the key.
+            21 | 117 if ctrl || codepoint == 21 => {
                 self.bytes.clear();
                 self.dirty = false;
             }
             // Ctrl+W deletes a word.
-            119 if ctrl => {
+            23 | 119 if ctrl || codepoint == 23 => {
                 if !self.dirty {
                     self.pop_word();
                 }
             }
             // Ctrl+C clears/cancels the current input.
-            99 if ctrl => {
+            3 | 99 if ctrl || codepoint == 3 => {
                 self.bytes.clear();
                 self.dirty = false;
             }
@@ -318,6 +399,56 @@ impl InputTracker {
             9 => self.dirty = true,
             // Any other functional key (arrows, Home/End, Delete, ...) may
             // move the cursor or edit the buffer in ways we do not mirror.
+            _ => self.dirty = true,
+        }
+    }
+
+    /// Handles xterm modifyOtherKeys reports (`CSI 27;mods;codepoint~`).
+    fn feed_modified_key(&mut self, params: &[u8]) {
+        let mut fields = params.split(|byte| *byte == b';');
+        if fields.next() != Some(&b"27"[..]) {
+            self.dirty = true;
+            return;
+        }
+        let Some(modifiers) = fields.next().and_then(parse_decimal) else {
+            self.dirty = true;
+            return;
+        };
+        let Some(codepoint) = fields.next().and_then(parse_decimal) else {
+            self.dirty = true;
+            return;
+        };
+
+        let modifiers = modifiers.saturating_sub(1);
+        let shift = modifiers & 1 != 0;
+        let alt = modifiers & 2 != 0;
+        let ctrl = modifiers & 4 != 0;
+
+        match codepoint {
+            10 | 13 => {
+                if shift || alt {
+                    self.bytes.push(b'\n');
+                } else {
+                    self.bytes.clear();
+                    self.dirty = false;
+                }
+            }
+            8 | 127 => self.pop_char(),
+            21 | 117 if ctrl || codepoint == 21 => {
+                self.bytes.clear();
+                self.dirty = false;
+            }
+            23 | 119 if ctrl || codepoint == 23 => {
+                if !self.dirty {
+                    self.pop_word();
+                }
+            }
+            3 | 99 if ctrl || codepoint == 3 => {
+                self.bytes.clear();
+                self.dirty = false;
+            }
+            9 if shift => {}
+            9 => self.dirty = true,
             _ => self.dirty = true,
         }
     }
@@ -357,6 +488,20 @@ impl InputTracker {
 pub fn is_plain_enter(bytes: &[u8]) -> bool {
     if bytes == b"\r" || bytes == b"\n" {
         return true;
+    }
+    // xterm modifyOtherKeys: CSI 27;modifiers;codepoint~
+    if let Some(params) = bytes
+        .strip_prefix(b"\x1b[27;")
+        .and_then(|rest| rest.strip_suffix(b"~"))
+    {
+        let mut fields = params.split(|byte| *byte == b';');
+        let Some(modifiers) = fields.next().and_then(parse_decimal) else {
+            return false;
+        };
+        let Some(codepoint) = fields.next().and_then(parse_decimal) else {
+            return false;
+        };
+        return codepoint == 13 && (modifiers.saturating_sub(1) & 0b11) == 0;
     }
     let Some(params) = bytes
         .strip_prefix(b"\x1b[")
@@ -587,11 +732,65 @@ mod tests {
         assert!(is_plain_enter(b"\x1b[13u"));
         assert!(is_plain_enter(b"\x1b[13;1u"));
         assert!(is_plain_enter(b"\x1b[13;1:1u"));
+        assert!(is_plain_enter(b"\x1b[27;1;13~"));
         assert!(!is_plain_enter(b"\x1b[13;2u")); // Shift+Enter
         assert!(!is_plain_enter(b"\x1b[13;3u")); // Alt+Enter
         assert!(!is_plain_enter(b"\x1b[13;1:3u")); // release
         assert!(!is_plain_enter(b"\x1b[130u")); // different codepoint
+        assert!(!is_plain_enter(b"\x1b[27;2;13~")); // Shift+Enter
         assert!(!is_plain_enter(b"hello\r"));
         assert!(!is_plain_enter(b"\x1b[13uhello"));
+    }
+
+    #[test]
+    fn terminal_mode_and_mouse_reports_are_ignored() {
+        let mut tracker = InputTracker::default();
+        tracker.feed(b"draft", 1);
+        tracker.feed(b"\x1b[?2004;1$y", 2); // DECRPM
+        tracker.feed(b"\x1b[<0;10;20M", 3); // SGR mouse
+        tracker.feed(b"\x1b[M !", 4); // X10 mouse + partial payload
+        tracker.feed(b"!", 5); // remaining mouse payload
+        let snapshot = draft(&tracker);
+        assert_eq!(snapshot.draft, "draft");
+        assert!(snapshot.available);
+    }
+
+    #[test]
+    fn dcs_and_apc_reports_are_ignored() {
+        let mut tracker = InputTracker::default();
+        tracker.feed(b"draft", 1);
+        tracker.feed(b"\x1bP+q6d696e6974\x1b\\", 2); // DCS + ST
+        tracker.feed(b"\x1b_Gi=1;OK\x1b\\", 3); // APC + ST
+        let snapshot = draft(&tracker);
+        assert_eq!(snapshot.draft, "draft");
+        assert!(snapshot.available);
+    }
+
+    #[test]
+    fn c1_string_terminator_ends_osc() {
+        let mut tracker = InputTracker::default();
+        tracker.feed(b"\x1b]11;rgb:ffff/ffff/ffff\x9c", 1);
+        tracker.feed(b"hello", 2);
+        let snapshot = draft(&tracker);
+        assert_eq!(snapshot.draft, "hello");
+        assert!(snapshot.available);
+    }
+
+    #[test]
+    fn modify_other_keys_enter_submits() {
+        let mut tracker = InputTracker::default();
+        tracker.feed(b"draft", 1);
+        tracker.feed(b"\x1b[27;1;13~", 2);
+        assert_eq!(draft(&tracker).draft, "");
+        assert!(!draft(&tracker).available);
+    }
+
+    #[test]
+    fn kitty_ctrl_u_nak_codepoint_clears() {
+        let mut tracker = InputTracker::default();
+        tracker.feed("你好".as_bytes(), 1);
+        tracker.feed(b"\x1b[21;5u", 2);
+        assert_eq!(draft(&tracker).draft, "");
+        assert!(!draft(&tracker).available);
     }
 }
