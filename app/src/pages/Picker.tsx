@@ -162,8 +162,9 @@ export function Picker({
     try {
       const result = await api.enhance(text, nextMode, sessionId, requestId);
       if (activeRequest.current !== requestId) return;
-      const list = result.candidates;
-      setContextInfo({ text: result.context });
+      // Tolerate a dev backend that still returns the old array response.
+      const list = Array.isArray(result) ? result : result.candidates;
+      setContextInfo({ text: Array.isArray(result) ? null : result.context });
       setContextOpen(true);
       if (auto && sessionId) {
         try {
@@ -293,12 +294,8 @@ export function Picker({
         if (cancelled || !current.available || current.draft === draftRef.current) {
           return;
         }
-        // Do not overwrite active editing in the app; the terminal is the
-        // source of truth whenever the user is not typing in this textarea.
-        const active = document.activeElement;
-        if (active instanceof HTMLElement && active.tagName === "TEXTAREA") {
-          return;
-        }
+        // The textarea is read-only while a session is attached, so the
+        // terminal is always the source of truth here.
         setDraft(current.draft);
         if (current.draft !== generatedDraftRef.current) {
           const requestId = activeRequest.current;
@@ -609,7 +606,7 @@ export function Picker({
 
       {contextInfo && (
         <Card className="rounded-lg">
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-6 pb-5 pt-5">
             <div>
               <CardTitle className="flex items-center gap-2">
                 <FileText size={16} className="text-primary" />
@@ -635,7 +632,7 @@ export function Picker({
             </div>
           </CardHeader>
           {contextOpen && (
-            <CardContent className="px-5 pb-4 pt-2">
+            <CardContent className="px-6 pb-5 pt-0">
               <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-secondary/60 p-2.5 font-mono text-[11px] leading-relaxed">
                 {contextInfo.text ??
                   (status.config.general.include_agent_context

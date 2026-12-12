@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jdchoo1.github.io/agent-wrapper/sitemap.xml

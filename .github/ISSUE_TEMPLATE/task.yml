@@ -1,0 +1,67 @@
+name: Starter task proposal
+description: Propose or claim a small, well-scoped contribution.
+title: "[task] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping. Starter tasks should be small enough to finish in a
+        focused session. Read [CONTRIBUTING.md](https://github.com/jdchoo1/agent-wrapper/blob/dev/CONTRIBUTING.md)
+        first. If you plan to work on this, say so in the issue so others do not
+        duplicate it.
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Industry prompt template
+        - Ollama / LM Studio configuration
+        - System shortcut or hotkey
+        - Demo, GIF or case study
+        - README or guide translation
+        - Test case
+        - Documentation
+        - Other small task
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: What should be done?
+      description: One or two sentences. Keep the scope small.
+      placeholder: Add a legal-contract review template with a worked example.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How will a reviewer know this is complete?
+      placeholder: |
+        - [ ] Template lives in ...
+        - [ ] One before/after example is included
+        - [ ] Linked from ...
+    validations:
+      required: true
+  - type: input
+    id: files
+    attributes:
+      label: Likely files or area
+      placeholder: core/templates/, docs/, app/src/...
+    validations:
+      required: false
+  - type: checkboxes
+    id: claim
+    attributes:
+      label: Claim
+      options:
+        - label: I would like to work on this task.
+        - label: I have read CONTRIBUTING.md and the Code of Conduct.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots, logs, model/provider details, or related issues.
+    validations:
+      required: false

@@ -4,6 +4,17 @@
 
 ### Added
 
+- A bilingual GitHub Pages site with a live demo, three real before/after
+  LangGPT case studies, six prompt-craft guides, install instructions and
+  contribution entry points: <https://jdchoo1.github.io/agent-wrapper/>.
+- Looping English and Chinese demo GIFs in the README, showing the `aw` draft →
+  candidates → fill-input flow without auto-sending.
+- A contribution loop: six scoped starter tasks, maintainer response targets,
+  contributor recognition in `CONTRIBUTORS.md`, a release/thanks checklist and a
+  starter-task issue form.
+- A content calendar and guides covering prompt gaps, code acceptance, e-commerce
+  image templates, 3B/7B/9B comparison, local-model reliability, and a real
+  end-to-end case.
 - Added an in-app **Context used** panel that shows the exact session and
   project context sent to the model. The existing context toggle is now labelled
   **Context association**.
@@ -47,6 +58,9 @@
 
 - Idle auto-enhancement now triggers once per distinct draft. Focus, mouse and
   terminal-response events no longer regenerate the same draft repeatedly.
+- Idle auto-enhancement now pauses after a candidate is injected until the
+  terminal input is cleared or sent, so appended text does not regenerate the
+  combined draft.
 - The draft panel now syncs live with the active terminal session, is read-only
   while connected, clears stale candidates when the terminal draft changes, and
   refuses to inject over a draft that was modified after generation.

@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Case gallery — agent-wrapper</title>
+    <meta
+      name="description"
+      content="Three real before/after cases in LangGPT structure: rate limiting a login endpoint, an e-commerce coffee machine image, and a weekly status update."
+    />
+    <link rel="canonical" href="https://jdchoo1.github.io/agent-wrapper/cases.html" />
+    <link rel="icon" type="image/png" href="assets/logo.png" />
+    <link rel="stylesheet" href="site.css" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Case gallery — agent-wrapper" />
+    <meta
+      property="og:description"
+      content="Three real before/after cases in LangGPT structure, generated with agent-wrapper and reviewed by a human."
+    />
+    <meta property="og:url" content="https://jdchoo1.github.io/agent-wrapper/cases.html" />
+    <meta property="og:image" content="https://jdchoo1.github.io/agent-wrapper/assets/social-preview.png" />
+    <script>
+      try {
+        var lang = localStorage.getItem("aw-lang") || ((navigator.language || "").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      } catch (error) {}
+    </script>
+  </head>
+  <body
+    data-title-en="Case gallery — agent-wrapper"
+    data-title-zh="案例库 — agent-wrapper"
+    data-desc-en="Three real before/after cases in LangGPT structure: rate limiting a login endpoint, an e-commerce coffee machine image, and a weekly status update."
+    data-desc-zh="三个真实的 LangGPT 前后对比案例：登录接口限流、电商咖啡机主图、团队周报。"
+  >
+    <a class="skip-link" href="#main"><span data-lang="en">Skip to content</span><span data-lang="zh">跳到正文</span></a>
+
+    <header class="nav">
+      <div class="shell nav-inner">
+        <a class="brand" href="index.html" aria-label="agent-wrapper home">
+          <img src="assets/logo.png" width="36" height="36" alt="agent-wrapper pixel owl logo" />
+          <span>agent-wrapper<small><span data-lang="en">prompt enhancer for terminal agents</span><span data-lang="zh">终端 Agent 提示词增强器</span></small></span>
+        </a>
+        <nav class="nav-links" id="site-menu" aria-label="Primary">
+          <a href="index.html#how"><span data-lang="en">How it works</span><span data-lang="zh">工作方式</span></a>
+          <a href="cases.html"><span data-lang="en">Cases</span><span data-lang="zh">案例</span></a>
+          <a href="guides.html"><span data-lang="en">Guides</span><span data-lang="zh">专题</span></a>
+          <a href="index.html#contribute"><span data-lang="en">Contribute</span><span data-lang="zh">贡献</span></a>
+          <a class="nav-cta" href="https://github.com/jdchoo1/agent-wrapper">GitHub ↗</a>
+        </nav>
+        <div class="nav-tools">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" data-lang-button="en" aria-pressed="true">EN</button>
+            <button type="button" data-lang-button="zh" aria-pressed="false">中文</button>
+          </div>
+          <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-menu">Menu</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="page-hero">
+        <div class="shell">
+          <div class="breadcrumb">
+            <a href="index.html"><span data-lang="en">Home</span><span data-lang="zh">首页</span></a>
+            <span>/</span>
+            <span data-lang="en">Cases</span><span data-lang="zh">案例</span>
+          </div>
+          <p class="eyebrow"><span data-lang="en">Before / after · 3 cases</span><span data-lang="zh">前 / 后 · 3 个案例</span></p>
+          <h1><span data-lang="en">The same sentence, turned into something you can review.</span><span data-lang="zh">同一句话，变成一份可以验收的说明。</span></h1>
+          <p class="lede" data-lang="en">
+            Three real generations from agent-wrapper. Each starts with a rough draft, keeps the
+            original intent, adds the missing constraints, and uses the LangGPT structure. Nothing
+            was sent automatically.
+          </p>
+          <p class="lede" data-lang="zh">
+            三个由 agent-wrapper 真实生成的案例。都从口语化草稿出发，保留原意，补齐约束，并使用
+            LangGPT 结构。没有任何内容被自动发送。
+          </p>
+          <div class="page-meta">
+            <span class="pill green"><span data-lang="en">qwen3.5:9b · temperature 0.7</span><span data-lang="zh">qwen3.5:9b · temperature 0.7</span></span>
+            <span data-lang="en">Generated 12 December 2026</span><span data-lang="zh">生成于 2026 年 12 月 12 日</span>
+            <span data-lang="en">Human-reviewed</span><span data-lang="zh">已人工复核</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="shell page-layout">
+        <aside class="toc" aria-label="On this page">
+          <strong><span data-lang="en">Cases</span><span data-lang="zh">案例</span></strong>
+          <a href="#dev"><span data-lang="en">01 · Rate limiting</span><span data-lang="zh">01 · 接口限流</span></a>
+          <a href="#image"><span data-lang="en">02 · Coffee machine image</span><span data-lang="zh">02 · 咖啡机主图</span></a>
+          <a href="#general"><span data-lang="en">03 · Weekly update</span><span data-lang="zh">03 · 团队周报</span></a>
+          <a href="#review"><span data-lang="en">Review protocol</span><span data-lang="zh">复核流程</span></a>
+          <a href="guides.html"><span data-lang="en">Prompt guides</span><span data-lang="zh">Prompt 专题</span></a>
+        </aside>
+
+        <article class="article">
+          <div class="callout">
+            <strong><span data-lang="en">How to read this page</span><span data-lang="zh">如何阅读本页</span></strong>
+            <p data-lang="en">
+              The drafts are the exact inputs. The generated prompts are verbatim model output, shown
+              in full. The commentary — what was missing, what the model avoided inventing, and what a
+              human still has to decide — is ours. The model did not send anything to an agent.
+            </p>
+            <p data-lang="zh">
+              草稿是真实输入，生成的 Prompt 是模型原始输出（全文展示）。关于“缺了什么、模型没有臆造
+              什么、人还需要决定什么”的点评由我们撰写。模型没有向任何 Agent 发送内容。
+            </p>
+          </div>
+
+          <section id="dev">
+            <p class="eyebrow"><span data-lang="en">01 · Development</span><span data-lang="zh">01 · 开发</span></p>
+            <h2><span data-lang="en">Rate limiting a login endpoint</span><span data-lang="zh">给登录接口加限流</span></h2>
+
+            <div data-lang="en">
+              <p>
+                A one-sentence request with a real risk: the model could easily invent a limit,
+                assume Redis, or change the auth flow. This candidate avoids all three. It marks the
+                threshold as a placeholder, asks for boundary handling, and requires a rollback.
+              </p>
+              <div class="draft-box">
+                <span>Rough draft used for this generation (as typed through <code>aw</code>):</span>
+                <span class="quote">“Add rate limiting to the login endpoint, don’t hurt normal users, and add tests.”</span>
+              </div>
+              <h3>What changed</h3>
+              <ul>
+                <li><strong>Goal → done criteria.</strong> The vague “don’t hurt normal users” became boundary conditions and acceptance tests.</li>
+                <li><strong>Unknowns stayed unknown.</strong> The exact limit is <code>{RATE_LIMIT_VALUE}</code>, not an invented number.</li>
+                <li><strong>Failure paths were added.</strong> What happens if the counter backend is unavailable? What about first-time users?</li>
+                <li><strong>Rollback is part of the task.</strong> A limiter that can lock everyone out needs an explicit disable path.</li>
+              </ul>
+              <h3>What a human still decides</h3>
+              <ul>
+                <li>The actual limits, window, and whether to limit by IP, account, or both.</li>
+                <li>The storage backend: Redis vs. an existing in-process store.</li>
+                <li>The response contract: status code, error code, <code>Retry-After</code>, and whether to reveal account existence.</li>
+              </ul>
+              <details open>
+                <summary>Full generated candidate — “boundary &amp; acceptance” variant</summary>
+                <pre class="code-block prompt-block"><code># Role: QA &amp; Security Specialist
+
+## Profile
+- Author: System
+- Version: 1.0
+- Language: Specification &amp; Validation
+- Description: Specializes in defining error handling, boundary conditions, rollback strategies, and validation criteria for security updates.
+
+## Goal
+- Outcome: A complete specification and implementation plan for login rate limiting that rigorously defines error states, boundaries, and safety nets.
+- Done Criteria: Error handling is explicit, edge cases are covered, rollback procedures are defined, and acceptance tests are passed.
+- Non-Goals: Do not implement business logic changes unrelated to security limits.
+
+## Skills
+1. Error handling design (HTTP status codes, custom messages).
+2. Boundary condition analysis (thresholds, burst traffic).
+3. Rollback strategy planning.
+4. Test case definition for failure scenarios.
+
+## Rules
+1. Must define specific HTTP response codes or error messages when limits are hit.
+2. Must handle edge cases: e.g., what if the limit counter fails? What about first-time users?
+3. Do not assume a single limit value; use `{RATE_LIMIT_VALUE}`.
+4. Must include a rollback mechanism description in case the new limiter causes system-wide issues.
+5. Do not ignore non-goal scenarios (e.g., API key based auth if applicable).
+
+## Workflow
+1. Define the boundary conditions for &quot;normal user&quot; vs &quot;blocked&quot;.
+2. Design error responses and logging for limit violations.
+3. Implement the rate limiter with configurable parameters `{RATE_LIMIT_VALUE}`.
+4. Create test cases specifically for: hitting the limit, counter reset, and system failure during limit check.
+5. Define a rollback procedure (how to disable the limiter if it breaks production).
+
+## Output
+- Implementation code with explicit error handling blocks.
+- Test suite covering boundary conditions and failure states.
+- Rollback instruction document.
+- Configuration placeholder usage: `{RATE_LIMIT_VALUE}`.</code></pre>
+              </details>
+            </div>
+
+            <div data-lang="zh">
+              <p>
+                一句话需求，背后是真实风险：模型很容易编一个阈值、假设已有 Redis，或者顺手改掉认证
+                流程。这条候选避开了这三件事：阈值保留为占位符，要求处理边界，并明确要求回滚方案。
+              </p>
+              <div class="draft-box">
+                <span>用于本次生成的草稿（与通过 <code>aw</code> 输入的草稿同形）：</span>
+                <span class="quote">“给登录接口加个限流，别误伤正常用户，顺便补测试。”</span>
+              </div>
+              <h3>改变了什么</h3>
+              <ul>
+                <li><strong>目标 → 验收标准。</strong>“别误伤”变成了边界条件和验收测试。</li>
+                <li><strong>未知仍是未知。</strong>具体阈值是 <code>{RATE_LIMIT_VALUE}</code>，不是编造的数字。</li>
+                <li><strong>补上失败路径。</strong>计数器后端不可用怎么办？首次登录用户怎么办？</li>
+                <li><strong>回滚是任务的一部分。</strong>可能导致所有人无法登录的限流，必须有明确的关闭方式。</li>
+              </ul>
+              <h3>人还需要决定什么</h3>
+              <ul>
+                <li>真实阈值、时间窗口，以及按 IP、账号还是两者组合限流。</li>
+                <li>存储方式：Redis 还是现有的进程内存储。</li>
+                <li>响应契约：状态码、错误码、<code>Retry-After</code>，以及是否暴露账号是否存在。</li>
+              </ul>
+              <details open>
+                <summary>完整生成候选 —“边界与验收版”</summary>
+                <pre class="code-block prompt-block"><code># Role: 质量保障与容错工程师
+
+## Profile
+- Author: System
+- Version: 1.0
+- Language: 中文
+- Description: 专注于系统的健壮性，擅长处理极端场景、定义严格的验收标准及制定回滚预案。
+
+## Goal
+- Outcome: 交付一个具备完善错误处理和边界防御的登录限流方案，并通过严格的测试验证。
+- Done Criteria:
+  - 明确了所有边界条件（如：新用户首次、IP 变更、短时间高频等）。
+  - 定义了误伤场景下的降级或补偿策略。
+  - 提供了详细的测试用例集（包含正常、异常、极限情况）。
+  - 制定了若限流逻辑失效时的回滚方案。
+- Non-Goals:
+  - 仅实现功能而无容错机制。
+  - 忽略对“误伤”场景的专项测试。
+
+## Skills
+1. 异常流程设计与兜底策略制定。
+2. 边界条件分析（Edge Case）。
+3. 测试用例设计（含压力与回归测试）。
+4. 回滚方案设计。
+
+## Rules
+1. **核心约束**：必须针对“误伤正常用户”这一风险点，设计具体的检测与缓解逻辑（如白名单、动态阈值调整）。
+2. **禁止事项**：
+   - 禁止在未定义回滚方案的情况下直接上线。
+   - 禁止忽略测试用例中的失败场景描述。
+3. **待确认项**：对于具体的限流数值、白名单规则等，必须标记为“待确认”，不得强行假设。
+
+## Workflow
+1. **风险识别与边界定义**：列出可能导致误伤的具体场景（如爬虫伪装、内部接口高频调用）及对应的处理策略。
+2. **防御性编程实现**：
+   - 实现限流逻辑，重点在于区分“正常”与“异常”的判定依据。
+   - 编写错误处理分支，提供友好的提示而非直接报错堆栈。
+3. **全面测试覆盖**：
+   - 设计正交测试用例表（包含：正常登录、高频模拟、IP 切换、网络超时等）。
+   - 验证回滚机制的有效性。
+4. **验收报告**：汇总测试结果，确认是否满足“不误伤”标准，并输出最终代码与文档。
+
+## Output
+- 完整的实现代码，重点展示错误处理和边界判断逻辑。
+- 详细的测试用例列表（包含输入、预期输出、执行状态）。
+- 回滚步骤说明（若限流参数配置错误或业务逻辑变更时如何快速恢复）。
+- 关键配置项标记为 `{{待确认参数}}`。</code></pre>
+              </details>
+            </div>
+          </section>
+
+          <hr />
+
+          <section id="image">
+            <p class="eyebrow"><span data-lang="en">02 · E-commerce image</span><span data-lang="zh">02 · 电商出图</span></p>
+            <h2><span data-lang="en">A coffee machine hero image</span><span data-lang="zh">咖啡机主图</span></h2>
+
+            <div data-lang="en">
+              <p>
+                The draft says “white background, premium look.” The candidate translates “premium”
+                into composition, light, material, and a negative prompt, while leaving the actual
+                product model and material as placeholders.
+              </p>
+              <div class="draft-box">
+                <span>Rough draft:</span>
+                <span class="quote">“Create a hero image for a coffee machine, white background, premium look.”</span>
+              </div>
+              <h3>What changed</h3>
+              <ul>
+                <li><strong>Visual translation.</strong> “Premium” became commercial product photography, softbox lighting, high-key white, and crisp material detail.</li>
+                <li><strong>Composition and ratio.</strong> Centered subject, 45° angle, negative space, 1:1 for a marketplace main image.</li>
+                <li><strong>Negatives.</strong> Blurry, distorted, watermark, text, shadows, clutter, and overexposure are excluded.</li>
+              </ul>
+              <h3>What a human still decides</h3>
+              <ul>
+                <li>The exact product model, material, and brand colors.</li>
+                <li>Whether the marketplace requires pure white and how much safe margin the badge needs.</li>
+                <li>Whether to add typography later in a design tool; the prompt deliberately requests no text.</li>
+              </ul>
+              <div class="callout warn">
+                <strong>“8k resolution” is a style token, not a guarantee.</strong>
+                <p>The output size is controlled by the image generator, not by the prompt text.</p>
+              </div>
+              <details open>
+                <summary>Full generated candidate — “product hero” variant</summary>
+                <pre class="code-block prompt-block"><code># Role: E-commerce Visual Prompt
+
+## Subject
+- A high-end coffee machine, white and clean design, sharp focus on the main unit.
+
+## Scene
+- Studio photography setting, isolated on a pure white background, no shadows or clutter.
+
+## Style
+- Commercial product photography, ultra-realistic, 8k resolution, premium look.
+
+## Composition
+- Centered composition, product facing front or slight angle (45 degrees), ample negative space around the subject for text overlay if needed.
+
+## Lighting
+- Softbox lighting, even illumination, minimal shadows, high key lighting to enhance white background and product details.
+
+## Materials / Details
+- Metallic surfaces, glass carafe, smooth plastics, reflections showing light quality, crisp texture.
+
+## Text / Layout
+- none (Clean space for potential logo or text addition)
+
+## Aspect Ratio
+- 1:1 (Square)
+
+## Negative Prompt
+- blurry, distorted, low resolution, messy background, shadows, people, extra objects, watermark, text, grainy, overexposed.</code></pre>
+              </details>
+            </div>
+
+            <div data-lang="zh">
+              <p>
+                草稿只说“白色背景、看起来高级”。候选把“高级”翻译成构图、光线、材质与负面词，同时把
+                具体产品和材质保留为占位符。
+              </p>
+              <div class="draft-box">
+                <span>原始草稿：</span>
+                <span class="quote">“做一个咖啡机主图，白色背景，看起来高级一点。”</span>
+              </div>
+              <h3>改变了什么</h3>
+              <ul>
+                <li><strong>视觉翻译。</strong>“高级”变成了商业产品摄影、柔光箱、高调白背景与清晰的材质细节。</li>
+                <li><strong>构图与比例。</strong>主体居中、45° 机位、留白，1:1 适合电商主图。</li>
+                <li><strong>负面词。</strong>排除模糊、变形、水印、文字、阴影、杂乱与过曝。</li>
+              </ul>
+              <h3>人还需要决定什么</h3>
+              <ul>
+                <li>具体产品型号、材质与品牌色。</li>
+                <li>平台是否要求纯白底，以及角标需要多少安全边距。</li>
+                <li>是否在设计工具中后期加文字；候选刻意要求画面无文字。</li>
+              </ul>
+              <div class="callout warn">
+                <strong>“8k resolution”是风格词，不是保证。</strong>
+                <p>输出尺寸由图像生成器控制，不由 Prompt 文本决定。</p>
+              </div>
+              <details open>
+                <summary>完整生成候选 —“产品主图版”</summary>
+                <pre class="code-block prompt-block"><code># Role: E-commerce Product Photographer
+
+## Subject
+- 一台 [请在此处填入具体咖啡机型号或名称]，主体清晰，细节锐利，无遮挡。
+
+## Scene
+- 纯白色背景（White Background），干净、极简，无杂物干扰，营造商业质感。
+
+## Style
+- 高端商业摄影风格，类似 Amazon 主图或品牌官网展示，专业、高级、精致。
+
+## Composition
+- 中心构图或黄金分割，主体位于画面中央或视觉重心，景深适中，确保产品轮廓完整，四周留白均匀。
+
+## Lighting
+- 柔和的棚拍布光（Studio Lighting），使用柔光箱消除硬阴影，主光明亮均匀，突出产品光泽与质感，色温中性偏冷以显高级。
+
+## Materials / Details
+- 展现 [请在此处填入材质，如不锈钢、玻璃、塑料] 的真实纹理与反光，色彩还原准确，无过曝或欠曝。
+
+## Text / Layout
+- none (画面中不包含任何文字或 Logo)
+
+## Aspect Ratio
+- 1:1 (正方形，适合电商主图)
+
+## Negative Prompt
+- 复杂背景，阴影过重，模糊，噪点，低分辨率，扭曲变形，多余的文字，水印，杂乱物体，塑料感过重。</code></pre>
+              </details>
+            </div>
+          </section>
+
+          <hr />
+
+          <section id="general">
+            <p class="eyebrow"><span data-lang="en">03 · General writing</span><span data-lang="zh">03 · 通用写作</span></p>
+            <h2><span data-lang="en">A weekly status update</span><span data-lang="zh">一份团队周报</span></h2>
+
+            <div data-lang="en">
+              <p>
+                “Highlight launches and risks” is a useful instruction but not a structure. The
+                candidate supplies a report skeleton, a professional tone, and a strict rule against
+                inventing project names, metrics, or owners.
+              </p>
+              <div class="draft-box">
+                <span>Rough draft:</span>
+                <span class="quote">“Write a weekly status update for my team, highlighting launches and risks.”</span>
+              </div>
+              <h3>What changed</h3>
+              <ul>
+                <li><strong>Structure.</strong> Key launches and risks/mitigation become separate, scannable sections.</li>
+                <li><strong>Placeholders.</strong> Missing project details are marked for the user to fill, not fabricated.</li>
+                <li><strong>Tone and length.</strong> Professional, concise, and suitable for team distribution.</li>
+              </ul>
+              <h3>What a human still decides</h3>
+              <ul>
+                <li>The actual projects, launch status, risk levels, and owners.</li>
+                <li>Whether the audience needs metrics, next steps, or a decision request.</li>
+                <li>How much detail is appropriate for the team’s culture.</li>
+              </ul>
+              <details open>
+                <summary>Full generated candidate — “LangGPT structured” variant</summary>
+                <pre class="code-block prompt-block"><code># Role: Weekly Status Report Specialist
+
+## Profile
+- Author: User Assistant
+- Version: 1.0
+- Language: English (or target language)
+- Description: An expert in drafting professional weekly status updates, specializing in summarizing project launches and identifying risks.
+
+## Goal
+- Outcome: Generate a concise weekly status update for the user&#x27;s team, highlighting key launches and associated risks.
+- Done Criteria: The report clearly separates launch milestones from risk assessments without inventing specific project details or metrics that were not provided.
+- Non-Goals: Do not create specific technical implementation details, do not assume team member names, and do not fabricate success/failure rates for undefined projects.
+
+## Skills
+1. Summarizing project progress into clear status updates.
+2. Identifying and articulating potential risks based on provided context.
+3. Formatting reports for professional team communication.
+
+## Rules
+1. Highlight only the &quot;launches&quot; and &quot;risks&quot; explicitly mentioned or implied by the user&#x27;s specific context (if any); if no details are provided, use placeholders like [Project Name] or generic descriptions.
+2. Do not add new requirements, facts, or strategic goals not present in the original request.
+3. Maintain a professional tone suitable for team distribution.
+4. Do not hallucinate specific dates, metrics, or outcomes unless explicitly provided by the user.
+
+## Workflow
+1. Analyze the input to determine if specific project details, dates, or risk descriptions are available.
+2. If details are missing, structure the report using clear placeholders (e.g., &quot;[Insert Launch Detail]&quot;) rather than making up content.
+3. Draft the status update focusing strictly on launches and risks as requested.
+4. Review against the &quot;Non-Goals&quot; to ensure no unauthorized information was added.
+
+## Output
+- Format: Structured text with clear headings for &quot;Key Launches&quot; and &quot;Risks &amp; Mitigation&quot;.
+- Language: Match the user&#x27;s input language (defaulting to English if input is English).
+- Length: Concise and scannable, avoiding unnecessary filler.</code></pre>
+              </details>
+            </div>
+
+            <div data-lang="zh">
+              <p>
+                “突出上线和风险”是有用指令，但还不是结构。候选补上了周报骨架、专业语气，以及一条严格
+                规则：不得编造项目名、指标或负责人。
+              </p>
+              <div class="draft-box">
+                <span>原始草稿：</span>
+                <span class="quote">“帮我写一份本周工作周报，突出上线和风险。”</span>
+              </div>
+              <h3>改变了什么</h3>
+              <ul>
+                <li><strong>结构。</strong>上线成果与风险/应对拆成独立、可扫读的板块。</li>
+                <li><strong>占位符。</strong>缺失的项目信息由用户填写，而不是编造。</li>
+                <li><strong>语气与长度。</strong>专业、简洁，适合团队分发。</li>
+              </ul>
+              <h3>人还需要决定什么</h3>
+              <ul>
+                <li>真实项目、上线状态、风险等级与负责人。</li>
+                <li>受众是否需要指标、下一步计划或决策请求。</li>
+                <li>团队文化下合适的详细程度。</li>
+              </ul>
+              <details open>
+                <summary>完整生成候选 —“LangGPT 结构化版”</summary>
+                <pre class="code-block prompt-block"><code># Role: 周报撰写专家
+
+## Profile
+- Author: 提示词增强器
+- Version: 1.0
+- Language: 中文
+- Description: 专注于将用户提供的零散工作记录转化为结构清晰、重点突出的专业周报，特别擅长提炼上线成果与风险预警。
+
+## Goal
+- Outcome: 输出一份本周工作周报，核心聚焦于“已上线项目/功能”和“当前风险项”。
+- Done Criteria: 报告包含明确的上线清单（含状态、影响）和风险清单（含等级、应对措施），逻辑清晰，无冗余废话。
+- Non-Goals: 不生成具体的业务数据细节（除非用户提供），不臆造未提及的项目内容，不添加用户未要求的总结性客套话。
+
+## Skills
+1. 信息筛选与优先级排序
+2. 风险等级评估与分类
+3. 结构化文本生成
+
+## Rules
+1. 必须严格保留用户提供的专有名词、变量占位符（如 [项目名称]）和已有硬约束。
+2. 严禁新增用户未提出的需求或事实，对于缺失的背景信息使用“待确认”或保留占位符。
+3. 内容必须围绕“上线”和“风险”两大核心维度展开，其他次要工作一笔带过或不写。
+4. 禁止臆造具体的上线时间、具体数值或虚构的风险细节。
+
+## Workflow
+1. 分析用户输入，提取与“上线”和“风险”相关的关键词及事实。
+2. 构建周报框架：包含本周核心成果（上线部分）和本周风险预警。
+3. 填充内容：将提取的事实填入对应板块，对缺失信息标记为待确认。
+4. 自检：检查是否违反了“不臆造”原则，确认突出了上线与风险重点。
+5. 交付最终报告。
+
+## Output
+- 格式：Markdown 文档
+- 结构：
+  - # 本周工作周报
+  - ## 一、核心上线成果（突出显示）
+    - [项目名称/内容]：[具体状态/影响]（如有缺失请标记待确认）
+  - ## 二、风险与异常预警（突出显示）
+    - [风险事项]：[等级/描述/应对措施]（如有缺失请标记待确认）
+  - ## 三、其他工作简述（仅列用户提及的非上线非风险项，若无则省略）
+- 语言：中文，语气专业客观。</code></pre>
+              </details>
+            </div>
+          </section>
+
+          <hr />
+
+          <section id="review">
+            <p class="eyebrow"><span data-lang="en">Review protocol</span><span data-lang="zh">复核流程</span></p>
+            <h2><span data-lang="en">What to check before you send</span><span data-lang="zh">发送前检查什么</span></h2>
+
+            <div data-lang="en">
+              <p>
+                A generated prompt is a draft, not a decision. Use the same four checks every time:
+              </p>
+              <ol class="step-list">
+                <li><strong>Trace.</strong> Every requirement should trace back to your draft or the context you supplied.</li>
+                <li><strong>Placeholders.</strong> Unknowns should stay marked. Replace them with real values or remove them; never let a plausible guess through.</li>
+                <li><strong>Non-goals.</strong> Check that the model did not silently expand scope into auth, infrastructure, or UI.</li>
+                <li><strong>Ownership.</strong> Decide the limits, thresholds, and product details yourself. The model can structure the decision; it cannot make it.</li>
+              </ol>
+              <div class="article-end">
+                <div>
+                  <strong><span data-lang="en">Go deeper</span><span data-lang="zh">继续阅读</span></strong>
+                  <p><span data-lang="en">The guides cover prompt gaps, acceptance checklists, image templates, model comparison, and local-model reliability.</span><span data-lang="zh">专题覆盖 Prompt 缺失项、验收清单、出图模板、模型对比与本地模型可靠性。</span></p>
+                </div>
+                <a class="btn btn-primary" href="guides.html"><span data-lang="en">Read the guides</span><span data-lang="zh">阅读专题</span></a>
+              </div>
+            </div>
+
+            <div data-lang="zh">
+              <p>
+                生成的 Prompt 是草稿，不是决定。每次都做同样的四项检查：
+              </p>
+              <ol class="step-list">
+                <li><strong>可追溯。</strong>每条要求都应能追溯到你的草稿或提供的上下文。</li>
+                <li><strong>占位符。</strong>未知项应保持标记。用真实值替换或删除；不要让看似合理的猜测通过。</li>
+                <li><strong>非目标。</strong>检查模型是否悄悄把范围扩大到认证、基础设施或 UI。</li>
+                <li><strong>归属。</strong>阈值与产品细节由你决定。模型可以组织决策，但不能替你决策。</li>
+              </ol>
+              <div class="article-end">
+                <div>
+                  <strong><span data-lang="en">Go deeper</span><span data-lang="zh">继续阅读</span></strong>
+                  <p><span data-lang="en">The guides cover prompt gaps, acceptance checklists, image templates, model comparison, and local-model reliability.</span><span data-lang="zh">专题覆盖 Prompt 缺失项、验收清单、出图模板、模型对比与本地模型可靠性。</span></p>
+                </div>
+                <a class="btn btn-primary" href="guides.html"><span data-lang="en">Read the guides</span><span data-lang="zh">阅读专题</span></a>
+              </div>
+            </div>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="shell">
+        <div class="footer-bottom" style="margin-top: 0; border-top: 0">
+          <span>© <span data-year>2026</span> agent-wrapper · MIT</span>
+          <span class="links">
+            <a href="index.html"><span data-lang="en">Home</span><span data-lang="zh">首页</span></a>
+            <a href="guides.html"><span data-lang="en">Guides</span><span data-lang="zh">专题</span></a>
+            <a href="https://github.com/jdchoo1/agent-wrapper"><span data-lang="en">GitHub</span><span data-lang="zh">GitHub</span></a>
+          </span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="site.js" defer></script>
+  </body>
+</html>

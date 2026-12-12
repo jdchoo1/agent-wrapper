@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prompt craft playbook — agent-wrapper</title>
+    <meta
+      name="description"
+      content="Six practical guides: prompt gaps, code acceptance checklists, e-commerce image prompts, 3B/7B/9B comparison, local-model reliability, and a real end-to-end case."
+    />
+    <link rel="canonical" href="https://jdchoo1.github.io/agent-wrapper/guides.html" />
+    <link rel="icon" type="image/png" href="assets/logo.png" />
+    <link rel="stylesheet" href="site.css" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Prompt craft playbook — agent-wrapper" />
+    <meta
+      property="og:description"
+      content="The six things colloquial prompts leave out, and how to add them before an agent starts working."
+    />
+    <meta property="og:url" content="https://jdchoo1.github.io/agent-wrapper/guides.html" />
+    <meta property="og:image" content="https://jdchoo1.github.io/agent-wrapper/assets/social-preview.png" />
+    <script>
+      try {
+        var lang = localStorage.getItem("aw-lang") || ((navigator.language || "").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      } catch (error) {}
+    </script>
+  </head>
+  <body
+    data-title-en="Prompt craft playbook — agent-wrapper"
+    data-title-zh="Prompt 方法手册 — agent-wrapper"
+    data-desc-en="Six practical guides: prompt gaps, code acceptance checklists, e-commerce image prompts, 3B/7B/9B comparison, local-model reliability, and a real end-to-end case."
+    data-desc-zh="六篇实用专题：口语化 Prompt 的缺失项、代码验收清单、电商出图模板、3B/7B/9B 对比、本地模型可靠性与真实端到端案例。"
+  >
+    <a class="skip-link" href="#main"><span data-lang="en">Skip to content</span><span data-lang="zh">跳到正文</span></a>
+
+    <header class="nav">
+      <div class="shell nav-inner">
+        <a class="brand" href="index.html" aria-label="agent-wrapper home">
+          <img src="assets/logo.png" width="36" height="36" alt="agent-wrapper pixel owl logo" />
+          <span>agent-wrapper<small><span data-lang="en">prompt enhancer for terminal agents</span><span data-lang="zh">终端 Agent 提示词增强器</span></small></span>
+        </a>
+        <nav class="nav-links" id="site-menu" aria-label="Primary">
+          <a href="index.html#how"><span data-lang="en">How it works</span><span data-lang="zh">工作方式</span></a>
+          <a href="cases.html"><span data-lang="en">Cases</span><span data-lang="zh">案例</span></a>
+          <a href="guides.html"><span data-lang="en">Guides</span><span data-lang="zh">专题</span></a>
+          <a href="index.html#contribute"><span data-lang="en">Contribute</span><span data-lang="zh">贡献</span></a>
+          <a class="nav-cta" href="https://github.com/jdchoo1/agent-wrapper">GitHub ↗</a>
+        </nav>
+        <div class="nav-tools">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" data-lang-button="en" aria-pressed="true">EN</button>
+            <button type="button" data-lang-button="zh" aria-pressed="false">中文</button>
+          </div>
+          <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-menu">Menu</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="page-hero">
+        <div class="shell">
+          <div class="breadcrumb">
+            <a href="index.html"><span data-lang="en">Home</span><span data-lang="zh">首页</span></a>
+            <span>/</span>
+            <span data-lang="en">Guides</span><span data-lang="zh">专题</span>
+          </div>
+          <p class="eyebrow"><span data-lang="en">Prompt craft · 6 guides</span><span data-lang="zh">Prompt 方法 · 6 篇</span></p>
+          <h1><span data-lang="en">The gap between what you meant and what the agent does.</span><span data-lang="zh">“你想的”和“Agent 做的”之间，差的是什么。</span></h1>
+          <p class="lede" data-lang="en">
+            A practical playbook for writing prompts that survive contact with an agent: what to add,
+            what to leave out, how to verify, and how to compare models without fooling yourself.
+          </p>
+          <p class="lede" data-lang="zh">
+            一份面向实际任务的 Prompt 手册：该补什么、不该加什么、如何验收，以及如何不被一次性的
+            模型表现误导。
+          </p>
+          <div class="page-meta">
+            <span class="pill">18 min read / 18 分钟阅读</span>
+            <span data-lang="en">Updated December 2026</span><span data-lang="zh">更新于 2026 年 12 月</span>
+            <span data-lang="en">Examples generated with agent-wrapper</span><span data-lang="zh">示例由 agent-wrapper 生成</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="shell page-layout">
+        <aside class="toc" aria-label="On this page">
+          <strong><span data-lang="en">On this page</span><span data-lang="zh">本页目录</span></strong>
+          <a href="#prompt-gaps"><span data-lang="en">01 · Prompt gaps</span><span data-lang="zh">01 · Prompt 缺失项</span></a>
+          <a href="#code-acceptance"><span data-lang="en">02 · Code acceptance</span><span data-lang="zh">02 · 代码验收</span></a>
+          <a href="#image-prompts"><span data-lang="en">03 · Image prompts</span><span data-lang="zh">03 · 出图模板</span></a>
+          <a href="#model-comparison"><span data-lang="en">04 · Model comparison</span><span data-lang="zh">04 · 模型对比</span></a>
+          <a href="#local-models"><span data-lang="en">05 · Local models</span><span data-lang="zh">05 · 本地模型</span></a>
+          <a href="#real-case"><span data-lang="en">06 · Real case</span><span data-lang="zh">06 · 真实案例</span></a>
+          <a href="#try"><span data-lang="en">Try it with aw</span><span data-lang="zh">用 aw 试一试</span></a>
+        </aside>
+
+        <article class="article">
+          <section id="prompt-gaps">
+            <p class="eyebrow"><span data-lang="en">01 · The missing pieces</span><span data-lang="zh">01 · 缺失的部分</span></p>
+            <h2><span data-lang="en">What colloquial prompts leave out</span><span data-lang="zh">口语化 Prompt 的常见缺失项</span></h2>
+
+            <div data-lang="en">
+              <p>
+                Everyday requests are compressed. We say “add rate limiting” because the rest feels
+                obvious to us. The model does not share that context, so it fills the gaps with
+                plausible defaults. Sometimes those defaults are fine. Often they are the reason the
+                first implementation misses.
+              </p>
+              <p>Six pieces are usually missing:</p>
+              <table>
+                <thead>
+                  <tr><th>Piece</th><th>Question to answer</th><th>Example</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Goal</strong></td><td>What outcome, for whom?</td><td>Per-IP and per-account limits on the login endpoint.</td></tr>
+                  <tr><td><strong>Context</strong></td><td>What stack, version, and constraints exist?</td><td>Node 22, Express, Redis is already available.</td></tr>
+                  <tr><td><strong>Constraints</strong></td><td>What must not break?</td><td>Keep error shape; do not reveal whether an account exists.</td></tr>
+                  <tr><td><strong>Acceptance</strong></td><td>How do we know it is done?</td><td>429 with Retry-After; normal login under NAT still works.</td></tr>
+                  <tr><td><strong>Non-goals</strong></td><td>What should the agent not touch?</td><td>No auth redesign, no WAF, no UI changes.</td></tr>
+                  <tr><td><strong>Output shape</strong></td><td>What should come back?</td><td>Plan, patch, tests, and a rollback note.</td></tr>
+                </tbody>
+              </table>
+              <p>
+                A useful rule: if you cannot observe a requirement in a test, a demo, or a diff, it is
+                probably not an acceptance criterion yet. “Works well” is not testable.
+              </p>
+              <div class="callout tip">
+                <strong>Before / after</strong>
+                <p>
+                  Before: “Add rate limiting to the login endpoint.”<br />
+                  After: “Add per-IP and per-account login rate limits. Normal users behind a shared
+                  NAT must not be blocked. Return 429 with Retry-After and a stable code. Add unit and
+                  integration tests. Do not change the auth flow or response schema. Redis is
+                  available; confirm before adding another dependency.”
+                </p>
+              </div>
+              <p>
+                The app’s meta-prompt does this systematically: it preserves the draft’s intent, adds
+                only information implied by the draft or supplied context, marks unknowns, and returns
+                candidates with different levels of detail. It does not invent thresholds, libraries,
+                or business rules. You still decide what is true.
+              </p>
+            </div>
+
+            <div data-lang="zh">
+              <p>
+                日常需求是压缩过的。我们说“加个限流”，因为其余部分对自己来说是显然的。模型并不共享
+                这些背景，于是它会用看似合理的默认值填空。有时这些默认值没问题；更多时候，它们正是
+                第一版实现跑偏的原因。
+              </p>
+              <p>通常缺少六块信息：</p>
+              <table>
+                <thead>
+                  <tr><th>要素</th><th>要回答的问题</th><th>示例</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>目标</strong></td><td>为谁、达成什么结果？</td><td>登录接口按 IP 与账号分别限流。</td></tr>
+                  <tr><td><strong>上下文</strong></td><td>什么技术栈、版本与既有约束？</td><td>Node 22、Express，已有 Redis。</td></tr>
+                  <tr><td><strong>约束</strong></td><td>什么不能破坏？</td><td>保持错误结构；不暴露账号是否存在。</td></tr>
+                  <tr><td><strong>验收</strong></td><td>怎样才算完成？</td><td>返回 429 与 Retry-After；NAT 后的正常登录不受影响。</td></tr>
+                  <tr><td><strong>非目标</strong></td><td>哪些不要动？</td><td>不改认证流程、不加 WAF、不改 UI。</td></tr>
+                  <tr><td><strong>输出格式</strong></td><td>期望返回什么？</td><td>方案、补丁、测试与回滚说明。</td></tr>
+                </tbody>
+              </table>
+              <p>
+                一个实用规则：如果一个需求无法在测试、演示或 diff 中被观察到，它可能还不算验收标准。
+                “好用”不是可测试的条件。
+              </p>
+              <div class="callout tip">
+                <strong>前 / 后</strong>
+                <p>
+                  前：“给登录接口加个限流。”<br />
+                  后：“登录接口按 IP 与账号分别限流。共享 NAT 后的正常用户不能被误伤。返回 429、
+                  Retry-After 和稳定错误码。补单元与集成测试。不改认证流程与响应结构。已有 Redis；
+                  引入其他依赖前先确认。”
+                </p>
+              </div>
+              <p>
+                App 的元提示词会系统性地补这些信息：保留草稿意图，只添加草稿或上下文能够支持的内容，
+                明确标注未知项，并返回详略不同的候选。它不会编造阈值、依赖或业务规则。真实性仍由你确认。
+              </p>
+            </div>
+          </section>
+
+          <hr />
+
+          <section id="code-acceptance">
+            <p class="eyebrow"><span data-lang="en">02 · Verification</span><span data-lang="zh">02 · 验收</span></p>
+            <h2><span data-lang="en">A code-task acceptance checklist</span><span data-lang="zh">代码任务验收清单</span></h2>
+
+            <div data-lang="en">
+              <p>
+                The fastest way to make an agent useful is to define “done” before it starts. Use this
+                checklist for every non-trivial coding request. Delete items that genuinely do not
+                apply; do not leave them implicit.
+              </p>
+              <ul>
+                <li><strong>Scope:</strong> Which endpoint, module, or file is in scope? What is explicitly out?</li>
+                <li><strong>Interfaces:</strong> Request/response shape, status codes, types, error codes, backward compatibility.</li>
+                <li><strong>Data:</strong> Migrations, indexes, retention, idempotency, concurrency.</li>
+                <li><strong>Errors:</strong> Invalid input, dependency failure, partial failure, timeouts, retries.</li>
+                <li><strong>Edges:</strong> Empty, huge, duplicate, unicode, timezone, boundary values.</li>
+                <li><strong>Security:</strong> Authn/authz, injection, rate limits, secret handling, logging.</li>
+                <li><strong>Performance:</strong> Expected load, latency budget, N+1, memory, backpressure.</li>
+                <li><strong>Observability:</strong> Metrics, logs, traces, alerts, dashboards.</li>
+                <li><strong>Tests:</strong> Unit, integration, regression, failure-path; how to run them.</li>
+                <li><strong>Rollout:</strong> Feature flag, migration order, rollback, monitoring window.</li>
+                <li><strong>Docs:</strong> README, API docs, changelog, examples.</li>
+              </ul>
+              <p>Copy this template into the prompt:</p>
+              <pre class="code-block"><code>## Acceptance criteria
+- [ ] Observable behavior 1
+- [ ] Observable behavior 2
+- [ ] Failure path: ...
+- [ ] Tests: ...
+
+## Verification
+- [ ] `command` passes
+- [ ] Manual check: ...
+
+## Out of scope
+- ...
+- ...
+
+## Assumptions to confirm
+- ...</code></pre>
+              <p>
+                Tell the agent to stop and ask when an assumption affects correctness. A good agent
+                prompt is not a longer prompt; it is one where every requirement has a way to be
+                checked.
+              </p>
+            </div>
+
+            <div data-lang="zh">
+              <p>
+                让 Agent 真正有用的最快方式，是在它动手前定义“完成”。每个非平凡代码任务都可以套用
+                下面这份清单。确实不适用的条目可以删掉，但不要留成隐含假设。
+              </p>
+              <ul>
+                <li><strong>范围：</strong>涉及哪个接口、模块或文件？哪些明确不在范围内？</li>
+                <li><strong>接口：</strong>请求/响应结构、状态码、类型、错误码、向后兼容。</li>
+                <li><strong>数据：</strong>迁移、索引、保留期、幂等、并发。</li>
+                <li><strong>错误：</strong>非法输入、依赖失败、部分失败、超时、重试。</li>
+                <li><strong>边界：</strong>空值、超大值、重复、Unicode、时区、临界值。</li>
+                <li><strong>安全：</strong>认证/授权、注入、限流、密钥处理、日志脱敏。</li>
+                <li><strong>性能：</strong>预期负载、延迟预算、N+1、内存、背压。</li>
+                <li><strong>可观测性：</strong>指标、日志、追踪、告警、看板。</li>
+                <li><strong>测试：</strong>单元、集成、回归、失败路径；如何运行。</li>
+                <li><strong>发布：</strong>Feature flag、迁移顺序、回滚、观察窗口。</li>
+                <li><strong>文档：</strong>README、API 文档、changelog、示例。</li>
+              </ul>
+              <p>把这段模板直接放进 Prompt：</p>
+              <pre class="code-block"><code>## 验收标准
+- [ ] 可观察的行为 1
+- [ ] 可观察的行为 2
+- [ ] 失败路径：...
+- [ ] 测试：...
+
+## 验证方式
+- [ ] `命令` 通过
+- [ ] 手工检查：...
+
+## 非目标
+- ...
+- ...
+
+## 需要确认的假设
+- ...</code></pre>
+              <p>
+                明确告诉 Agent：当某个假设会影响正确性时，停下来提问。好的 Agent Prompt 不是更长，
+                而是每条要求都有办法被检查。
+              </p>
+            </div>
+          </section>
+
+          <hr />
+
+          <section id="image-prompts">
+            <p class="eyebrow"><span data-lang="en">03 · Image generation</span><span data-lang="zh">03 · 出图</span></p>
+            <h2><span data-lang="en">An e-commerce image prompt template</span><span data-lang="zh">电商出图 Prompt 模板</span></h2>
+
+            <div data-lang="en">
+              <p>
+                Image prompts fail for the same reason code prompts do: the missing pieces are filled
+                by the model. For product images, be explicit about subject, composition, light,
+                material, background, and what must not appear.
+              </p>
+              <pre class="code-block"><code>Subject: [product, model, color, material, key details]
+Use case: [marketplace main image / lifestyle / poster]
+Composition: [centered / rule of thirds / top-down], [crop], [negative space]
+Camera: [angle], [focal length], [depth of field]
+Lighting: [softbox / window light / rim light], [direction], [contrast]
+Background: [pure white / seamless / scene], [props], [color]
+Mood: [premium / fresh / warm / technical]
+Color: [palette], [brand accents]
+Text: none (add typography in a design tool)
+Aspect ratio: [1:1 / 4:5 / 3:4 / 16:9]
+Negative: [blurry, low resolution, distorted logo, extra fingers,
+           text artifacts, clutter, oversaturation, watermark]
+</code></pre>
+              <p>
+                Example: a coffee machine hero image. “Premium” is not a visual instruction; translate
+                it into brushed stainless steel, soft directional light, a clean warm-white background,
+                restrained props, and a slight low angle. If the marketplace requires a pure white
+                background, say so and leave safe margins for badges.
+              </p>
+              <p>
+                Do not ask the image model to render exact marketing copy. Generate the product visual
+                first, then add type in Figma or your design tool. Keep one variable per iteration;
+                changing composition, light, and style at once makes the result impossible to debug.
+              </p>
+              <div class="callout warn">
+                <strong>Negative prompts are not a substitute for positive constraints.</strong>
+                <p>Say “seamless warm-white background” first; add “no visible room, no clutter” second.</p>
+              </div>
+            </div>
+
+            <div data-lang="zh">
+              <p>
+                出图失败的原因和代码 Prompt 一样：缺失的部分被模型自动补全了。产品图要明确主体、构图、
+                光线、材质、背景，以及绝对不能出现的内容。
+              </p>
+              <pre class="code-block"><code>主体：[产品、型号、颜色、材质、关键细节]
+用途：[电商主图 / 种草图 / 海报]
+构图：[居中 / 三分法 / 俯拍]，[裁切]，[留白]
+机位：[角度]，[焦段]，[景深]
+光线：[柔光箱 / 窗光 / 轮廓光]，[方向]，[对比度]
+背景：[纯白 / 无缝纸 / 场景]，[道具]，[颜色]
+氛围：[高级 / 清爽 / 温暖 / 科技感]
+色彩：[主色板]，[品牌点缀色]
+文字：无（排版在设计工具中完成）
+比例：[1:1 / 4:5 / 3:4 / 16:9]
+负面词：[模糊、低分辨率、logo 变形、多余手指、
+        文字伪影、杂乱、过饱和、水印]
+</code></pre>
+              <p>
+                以咖啡机主图为例。“高级”不是视觉指令；把它翻译成拉丝不锈钢、柔和定向光、干净的
+                暖白背景、克制的道具和轻微低机位。如果平台要求纯白底，就明确写出来，并为角标预留安全边距。
+              </p>
+              <p>
+                不要让图像模型渲染精确的营销文案。先生成产品视觉，再在设计工具里排版。每次只改一个
+                变量；同时改构图、光线和风格，会让结果无法定位问题。
+              </p>
+              <div class="callout warn">
+                <strong>负面词不能替代正向约束。</strong>
+                <p>先写“无缝暖白背景”，再补“不要可见房间、不要杂物”。</p>
+              </div>
+            </div>
+          </section>
+
+          <hr />
+
+          <section id="model-comparison">
+            <p class="eyebrow"><span data-lang="en">04 · Evaluation</span><span data-lang="zh">04 · 评估</span></p>
+            <h2><span data-lang="en">3B vs 7B vs 9B: compare fairly</span><span data-lang="zh">3B、7B、9B：如何公平对比</span></h2>
+
+            <div data-lang="en">
+              <p>
+                A single impressive output is not a benchmark. Model size, quantization, prompt
+                template, temperature, and the draft itself all change the result. Use a small,
+                reproducible protocol instead of a vibe check.
+              </p>
+              <h3>Protocol</h3>
+              <ol class="step-list">
+                <li>Fix a set of 10 drafts: 4 development, 3 image, 3 general. Keep them in a file.</li>
+                <li>Use the same agent-wrapper version, system prompt, candidate count, and temperature (0.7).</li>
+                <li>Run each model three times per draft. Record the model tag and quantization.</li>
+                <li>Blind the outputs (remove model names), then score with the rubric below.</li>
+                <li>Report median and range. Publish the raw outputs so others can reproduce.</li>
+              </ol>
+              <pre class="code-block"><code><span class="comment"># example models; use the tags you actually have</span>
+ollama pull qwen2.5:3b
+ollama pull qwen2.5:7b
+ollama pull qwen3.5:9b
+
+<span class="comment"># run the same drafts through agent-wrapper, export candidates</span>
+<span class="comment"># and keep the config + model digest with the results</span></code></pre>
+              <table>
+                <thead><tr><th>Dimension</th><th>Points</th><th>What earns full marks</th></tr></thead>
+                <tbody>
+                  <tr><td>Intent preservation</td><td>30</td><td>No new goal; the original request is still recognizable.</td></tr>
+                  <tr><td>Constraint completeness</td><td>25</td><td>Missing constraints are surfaced or marked unknown, not invented.</td></tr>
+                  <tr><td>Structure</td><td>15</td><td>Role/goal/rules/workflow are coherent and usable.</td></tr>
+                  <tr><td>Non-invention</td><td>15</td><td>No invented stack, thresholds, APIs, or acceptance criteria.</td></tr>
+                  <tr><td>Actionability</td><td>15</td><td>A developer could start and verify the task from the prompt.</td></tr>
+                </tbody>
+              </table>
+              <p>
+                What to expect (hypotheses to test, not results): smaller models can follow the outer
+                structure but often drop constraints or add unsupported specifics; larger models handle
+                multi-constraint development prompts better. Latency and memory may matter more than a
+                few rubric points. Report your hardware and quantization; a 4-bit 9B is not the same
+                experiment as an fp16 9B.
+              </p>
+              <div class="callout">
+                <strong>Report template</strong>
+                <p>
+                  Model / digest · quantization · hardware · agent-wrapper commit · draft set · runs ·
+                  median score · failure examples · raw output link. Without these, the comparison is
+                  an anecdote.
+                </p>
+              </div>
+            </div>
+
+            <div data-lang="zh">
+              <p>
+                一次惊艳的输出不是 benchmark。模型大小、量化、Prompt 模板、temperature 和草稿本身都会
+                改变结果。用一个小而可复现的协议，而不是凭感觉。
+              </p>
+              <h3>实验协议</h3>
+              <ol class="step-list">
+                <li>固定 10 条草稿：4 条开发、3 条出图、3 条通用。保存成文件。</li>
+                <li>使用同一版 agent-wrapper、同一系统提示词、同一候选数量和 temperature（0.7）。</li>
+                <li>每个模型对每条草稿跑 3 次。记录模型 tag 与量化方式。</li>
+                <li>去掉模型名做盲评，再按下表打分。</li>
+                <li>报告中位数与范围，并公开原始输出，方便复现。</li>
+              </ol>
+              <pre class="code-block"><code><span class="comment"># 示例模型；请使用你实际安装的 tag</span>
+ollama pull qwen2.5:3b
+ollama pull qwen2.5:7b
+ollama pull qwen3.5:9b
+
+<span class="comment"># 用同一批草稿跑 agent-wrapper，导出候选</span>
+<span class="comment"># 同时保留配置与模型 digest</span></code></pre>
+              <table>
+                <thead><tr><th>维度</th><th>分值</th><th>满分标准</th></tr></thead>
+                <tbody>
+                  <tr><td>意图保持</td><td>30</td><td>没有新增目标，原请求仍可辨认。</td></tr>
+                  <tr><td>约束完整</td><td>25</td><td>缺失约束被提出或标记为未知，而不是编造。</td></tr>
+                  <tr><td>结构</td><td>15</td><td>Role/Goal/Rules/Workflow 连贯可用。</td></tr>
+                  <tr><td>不臆造</td><td>15</td><td>没有编造技术栈、阈值、API 或验收标准。</td></tr>
+                  <tr><td>可执行</td><td>15</td><td>开发者能据此开始并验证任务。</td></tr>
+                </tbody>
+              </table>
+              <p>
+                可以预期什么（这是待验证的假设，不是结论）：小模型能套用外层结构，但更容易漏约束或
+                添加无依据的细节；大模型在多约束开发任务上更稳。延迟和内存可能比几分评分更重要。
+                请报告硬件与量化方式；4-bit 9B 和 fp16 9B 不是同一个实验。
+              </p>
+              <div class="callout">
+                <strong>报告模板</strong>
+                <p>
+                  模型 / digest · 量化 · 硬件 · agent-wrapper commit · 草稿集 · 运行次数 · 中位分 ·
+                  失败样例 · 原始输出链接。没有这些，对比只是轶事。
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <hr />
+
+          <section id="local-models">
+            <p class="eyebrow"><span data-lang="en">05 · Reliability</span><span data-lang="zh">05 · 可靠性</span></p>
+            <h2><span data-lang="en">Keep local models from inventing requirements</span><span data-lang="zh">让本地模型不擅自补信息</span></h2>
+
+            <div data-lang="en">
+              <p>
+                Local models are not less likely to hallucinate because they run on your laptop. They
+                are less likely to leak data. Reliability comes from constraints and verification, not
+                from the deployment location.
+              </p>
+              <p>agent-wrapper uses five controls:</p>
+              <ul>
+                <li><strong>A meta-prompt with a non-invention rule.</strong> Preserve intent; add only what the draft or context supports; mark unknowns.</li>
+                <li><strong>Draft / context separation.</strong> The user prompt labels the original draft and optional context, so the model can tell what is a requirement and what is background.</li>
+                <li><strong>A structure contract.</strong> Candidates follow LangGPT-style sections and a marker format the parser can validate.</li>
+                <li><strong>Bounded generation.</strong> Temperature defaults to 0.7; candidate count and max tokens are bounded. Lower the temperature for more conservative output.</li>
+                <li><strong>Human review.</strong> The app displays the exact context sent and never sends the candidate. You are the last validator.</li>
+              </ul>
+              <h3>Verification pass</h3>
+              <ul>
+                <li>Every requirement can be traced to the draft or context you supplied.</li>
+                <li>Unknowns are marked “confirm”, not filled with a plausible number.</li>
+                <li>No new framework, database, or API appears without a reason.</li>
+                <li>Acceptance criteria are observable and testable.</li>
+                <li>Secrets and private transcript lines are absent.</li>
+              </ul>
+              <p>
+                If a local model still invents, make the draft more explicit, add a “do not add” list,
+                lower the temperature, or try a larger model. Do not “fix” it by trusting the output
+                more. The goal is a better starting prompt, not an autonomous decision-maker.
+              </p>
+            </div>
+
+            <div data-lang="zh">
+              <p>
+                本地模型不会因为跑在你的笔记本上就不幻觉；它只是更不容易泄露数据。可靠性来自约束与
+                验证，而不是部署位置。
+              </p>
+              <p>agent-wrapper 使用五层控制：</p>
+              <ul>
+                <li><strong>带“不臆造”规则的元提示词。</strong>保留意图；只添加草稿或上下文支持的内容；未知项明确标注。</li>
+                <li><strong>草稿 / 上下文分离。</strong>用户提示词分别标注原始草稿与可选上下文，模型能区分“要求”和“背景”。</li>
+                <li><strong>结构契约。</strong>候选遵循 LangGPT 风格分节与标记格式，解析器可以校验。</li>
+                <li><strong>有界生成。</strong>temperature 默认 0.7，候选数量和 max tokens 有上限；需要更保守时降低温度。</li>
+                <li><strong>人工复核。</strong>App 展示实际发送的上下文，且从不自动发送候选。你是最后一道校验。</li>
+              </ul>
+              <h3>验证清单</h3>
+              <ul>
+                <li>每条要求都能追溯到你提供的草稿或上下文。</li>
+                <li>未知项标记为“待确认”，而不是填一个看似合理的数字。</li>
+                <li>没有无理由出现的新框架、数据库或 API。</li>
+                <li>验收标准可观察、可测试。</li>
+                <li>不包含密钥或隐私对话。</li>
+              </ul>
+              <p>
+                如果本地模型仍然编造：把草稿写得更明确，增加“不要添加”的清单，降低 temperature，
+                或换更大的模型。不要用“更相信输出”来解决。目标是更好的起点 Prompt，而不是自主决策者。
+              </p>
+            </div>
+          </section>
+
+          <hr />
+
+          <section id="real-case">
+            <p class="eyebrow"><span data-lang="en">06 · End to end</span><span data-lang="zh">06 · 端到端</span></p>
+            <h2><span data-lang="en">From a vague request to a deliverable prompt</span><span data-lang="zh">从模糊需求到最终交付</span></h2>
+
+            <div data-lang="en">
+              <p>
+                The full rate-limiter case is in the <a href="cases.html#dev">case gallery</a>. The short
+                version:
+              </p>
+              <ol class="step-list">
+                <li>Type the draft in Claude Code started with <code>aw claude</code>: “Add rate limiting to the login endpoint, don’t hurt normal users, and add tests.”</li>
+                <li>Press the hotkey. The app reads the draft, plus project/git context if enabled.</li>
+                <li>Compare candidates: one is a full spec, one is an engineering brief, one focuses on boundaries and tests.</li>
+                <li>Choose the boundary/acceptance variant, then edit the unknowns: limits, window, storage, and whether Redis is available.</li>
+                <li>Send it yourself. The agent now has a goal, constraints, acceptance criteria, and non-goals.</li>
+              </ol>
+              <p>
+                What changed is not the model. It is the input: a sentence became a reviewable task.
+                The app did not choose the limits, send the prompt, or deploy anything. Those remain
+                human decisions.
+              </p>
+              <div class="callout tip">
+                <strong>Delivery checklist</strong>
+                <p>
+                  Goal · constraints · acceptance · non-goals · verification command · rollback · owner.
+                  If one is missing, add it before the agent starts.
+                </p>
+              </div>
+            </div>
+
+            <div data-lang="zh">
+              <p>
+                完整的限流案例在<a href="cases.html#dev">案例库</a>中。简短版：
+              </p>
+              <ol class="step-list">
+                <li>在 <code>aw claude</code> 启动的 Claude Code 中输入草稿：“给登录接口加个限流，别误伤正常用户，顺便补测试。”</li>
+                <li>按热键。App 读取草稿，并在开启时附带项目/git 上下文。</li>
+                <li>比较候选：一条完整规格、一条工程简报、一条侧重边界与测试。</li>
+                <li>选择边界/验收版本，然后补上未知项：阈值、窗口、存储方式、是否已有 Redis。</li>
+                <li>自己发送。此时 Agent 拿到了目标、约束、验收标准与非目标。</li>
+              </ol>
+              <p>
+                改变的不是模型，而是输入：一句话变成了可 review 的任务。App 没有替你决定阈值、发送
+                Prompt 或部署任何东西。这些仍然是人的决定。
+              </p>
+              <div class="callout tip">
+                <strong>交付清单</strong>
+                <p>
+                  目标 · 约束 · 验收 · 非目标 · 验证命令 · 回滚方式 · 负责人。缺少任何一项，在 Agent
+                  动手前补上。
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <div class="article-end" id="try">
+            <div>
+              <strong><span data-lang="en">Try it on your next draft</span><span data-lang="zh">用下一份草稿试试</span></strong>
+              <p><span data-lang="en">Install the app, run <code>aw claude</code>, and press the hotkey. No account required.</span><span data-lang="zh">安装 App，运行 <code>aw claude</code>，按热键。不需要账号。</span></p>
+            </div>
+            <a class="btn btn-primary" href="https://github.com/jdchoo1/agent-wrapper"><span data-lang="en">Get started</span><span data-lang="zh">开始使用</span></a>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="shell">
+        <div class="footer-bottom" style="margin-top: 0; border-top: 0">
+          <span>© <span data-year>2026</span> agent-wrapper · MIT</span>
+          <span class="links">
+            <a href="index.html"><span data-lang="en">Home</span><span data-lang="zh">首页</span></a>
+            <a href="cases.html"><span data-lang="en">Cases</span><span data-lang="zh">案例</span></a>
+            <a href="https://github.com/jdchoo1/agent-wrapper"><span data-lang="en">GitHub</span><span data-lang="zh">GitHub</span></a>
+          </span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="site.js" defer></script>
+  </body>
+</html>
