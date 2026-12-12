@@ -44,6 +44,9 @@
   (cream, espresso, caramel and amber), with a collage hero, click-to-play demo
   poster, case tiles, a ranking-style flow panel, FAQ and a large footer
   watermark.
+- Refreshed the English and Chinese README picker/settings screenshots and
+  regenerated the demo GIFs on a clean paper background without the old dotted
+  pattern.
 - GitHub Pages now deploys from `main` only. The `github-pages` environment
   rejects `dev` deployments, so `dev` pushes build and test without attempting a
   production deploy.
