@@ -20,5 +20,5 @@ serde.workspace = true
 serde_json.workspace = true
 uuid.workspace = true
 dirs.workspace = true
-portable-pty = "0.8"
+portable-pty = "0.9"
 crossterm = "0.28"
