@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
+
+Relicensed under Apache-2.0 and refreshed the project site.
 
 ### Added
 
