@@ -150,6 +150,19 @@ fn run() -> Result<i32, String> {
 
     let input_shared = shared.clone();
     let input_writer = Arc::clone(&writer);
+    let mut trace_file = std::env::var_os("AW_TRACE_INPUT").and_then(|path| {
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .ok()?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = file.set_permissions(std::fs::Permissions::from_mode(0o600));
+        }
+        Some(file)
+    });
     let _input_thread = std::thread::spawn(move || {
         let mut stdin = io::stdin().lock();
         let mut buf = [0u8; 8192];
@@ -159,6 +172,9 @@ fn run() -> Result<i32, String> {
                 Ok(read) => {
                     let chunk = &buf[..read];
                     let now = SessionRecord::now_ms();
+                    if let Some(file) = trace_file.as_mut() {
+                        let _ = writeln!(file, "{now} bytes={chunk:02x?}");
+                    }
                     let intercepted = if let Some(shared) = &input_shared {
                         shared.note_input();
                         input::is_plain_enter(chunk) && shared.try_begin_pending_enter(chunk, now)
@@ -166,11 +182,28 @@ fn run() -> Result<i32, String> {
                         false
                     };
                     if intercepted {
+                        if let Some(file) = trace_file.as_mut() {
+                            let _ = writeln!(file, "  intercepted=true");
+                        }
                         continue;
                     }
                     if let Some(shared) = &input_shared {
                         if let Ok(mut tracker) = shared.tracker().lock() {
                             tracker.feed(chunk, now);
+                        }
+                    }
+                    if let Some(file) = trace_file.as_mut() {
+                        if let Some(shared) = &input_shared {
+                            if let Ok(tracker) = shared.tracker().lock() {
+                                let snapshot = tracker.snapshot();
+                                let _ = writeln!(
+                                    file,
+                                    "  draft={:?} available={} state={}",
+                                    snapshot.draft,
+                                    snapshot.available,
+                                    tracker.state_name()
+                                );
+                            }
                         }
                     }
                     if let Ok(mut writer) = input_writer.lock() {
