@@ -105,6 +105,12 @@ fn run() -> Result<i32, String> {
         }
     };
     let shared = host.as_ref().map(SessionHost::shared);
+    if let Some(shared) = shared.clone() {
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_millis(250));
+            shared.tick_auto();
+        });
+    }
 
     let raw_mode = match RawModeGuard::enable() {
         Ok(guard) => guard,
@@ -151,15 +157,25 @@ fn run() -> Result<i32, String> {
             match stdin.read(&mut buf) {
                 Ok(0) => break,
                 Ok(read) => {
+                    let chunk = &buf[..read];
                     let now = SessionRecord::now_ms();
+                    let intercepted = if let Some(shared) = &input_shared {
+                        shared.note_input();
+                        input::is_plain_enter(chunk) && shared.try_begin_pending_enter(chunk, now)
+                    } else {
+                        false
+                    };
+                    if intercepted {
+                        continue;
+                    }
                     if let Some(shared) = &input_shared {
                         if let Ok(mut tracker) = shared.tracker().lock() {
-                            tracker.feed(&buf[..read], now);
+                            tracker.feed(chunk, now);
                         }
                     }
                     if let Ok(mut writer) = input_writer.lock() {
                         if writer
-                            .write_all(&buf[..read])
+                            .write_all(chunk)
                             .and_then(|_| writer.flush())
                             .is_err()
                         {

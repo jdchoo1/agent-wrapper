@@ -44,7 +44,7 @@ pnpm tauri dev
 ### Install the terminal wrapper
 
 ```bash
-cargo install --path agent-wrapper
+cargo install --path wrapper
 aw --help
 ```
 
@@ -80,6 +80,9 @@ candidate_count = 3
 mode = "dev"        # dev | image | general
 auto_start = true
 include_agent_context = true
+language = "en"     # zh | en
+auto_enter = false  # hold Enter in aw sessions and show candidates
+auto_idle = false   # generate candidates after a typing pause
 
 [hotkey]
 enabled = true
@@ -87,7 +90,9 @@ enhance = "CmdOrCtrl+Shift+Space"
 ```
 
 The file lives at `~/.agent-wrapper/config.toml`. On Unix it is written with
-`0600` permissions.
+`0600` permissions. The interface and tray menu can be switched between 中文
+and English under **Settings → Enhancement settings → Language**; the choice is
+saved as `general.language` (`zh` or `en`).
 
 Upgrading from the old project name? Existing `~/.prompt-filter` data is
 migrated to `~/.agent-wrapper` on first launch, and legacy `PROMPT_FILTER_*`
@@ -115,6 +120,22 @@ Then:
 
 The hotkey uses the most recently active `aw` session. If no recent session is
 available, or the input mirror is not reliable, it falls back to the clipboard.
+
+### Automatic enhancement
+
+Two optional modes can trigger enhancement without the hotkey. Both require the
+desktop app to be running and are disabled by default:
+
+- **Enhance on Enter** (`general.auto_enter`): when the terminal draft is
+  reliable, `aw` withholds Enter and shows candidates first. Choosing a
+  candidate injects it; pressing Esc or a generation failure sends the original
+  draft. After an injected candidate, the next Enter sends it normally.
+- **Enhance when idle** (`general.auto_idle`): ~2.5 seconds after typing stops,
+  candidates are generated and shown. Enter is never intercepted; if you send
+  the draft first, the stale candidates are discarded.
+
+Both modes only act on the current `aw` session and never send a prompt
+automatically.
 
 ### What the wrapper can read
 

@@ -22,7 +22,7 @@
 
 ---
 
-![agent-wrapper desktop app showing structured prompt candidates for a rate limiter request](docs/assets/screenshot-picker.png)
+![agent-wrapper desktop app (English) showing structured prompt candidates for a rate limiter request](docs/assets/screenshot-picker.en.png)
 
 ## Why agent-wrapper?
 
@@ -54,6 +54,10 @@ hands, and never sends a prompt for you.
 - **Autosaving settings**, a global hotkey recorder, tray residency, optional
   autostart, progress state, system notifications, and direct cancellation of
   in-flight generation.
+- **Bilingual interface** — switch the app and tray menu between 中文 and
+  English; the choice is saved automatically.
+- **Optional auto modes** — hold Enter to enhance in the terminal, or generate
+  candidates automatically after a typing pause. Both are off by default.
 - **Rust + Tauri + React** with a small local footprint and no telemetry.
 
 ## How it works
@@ -108,7 +112,8 @@ Open **Settings → Model configuration**:
   normalized to include `/v1` when omitted.
 
 The default config lives at `~/.agent-wrapper/config.toml`. Settings save
-automatically.
+automatically. Switch the app and tray menu between 中文 and English under
+**Settings → Enhancement settings → Language**.
 
 Upgrading from the old project name? Existing `~/.prompt-filter` data is
 migrated to `~/.agent-wrapper` on first launch, and legacy `PROMPT_FILTER_*`
@@ -120,7 +125,7 @@ environment variables are still honored.
 
 ```bash
 # From a source checkout:
-cargo install --path agent-wrapper
+cargo install --path wrapper
 
 # Or download aw-<target> from Releases, rename it to aw (aw.exe on Windows), and put it on PATH, then:
 aw claude        # or aw opencode / aw pi / aw hermes
@@ -164,6 +169,9 @@ candidate_count = 3
 mode = "dev"        # dev | image | general
 auto_start = true
 include_agent_context = true
+language = "en"     # zh | en
+auto_enter = false  # hold Enter in aw sessions and show candidates
+auto_idle = false   # generate candidates after a typing pause
 
 [hotkey]
 enabled = true
@@ -174,7 +182,7 @@ The full provider matrix, terminal wrapper options, fallback behavior and
 privacy notes are in [docs/USAGE.md](docs/USAGE.md).
 
 <p align="center">
-  <img src="docs/assets/screenshot-settings.png" width="820" alt="agent-wrapper settings: model provider, candidate count, default mode, global hotkey, agent context and autostart" />
+  <img src="docs/assets/screenshot-settings.en.png" width="820" alt="agent-wrapper settings (English): model provider, candidate count, default mode, language, global hotkey, agent context, autostart and automatic enhancement" />
 </p>
 
 ## Context and privacy
