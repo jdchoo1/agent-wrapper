@@ -47,6 +47,9 @@
 
 - Idle auto-enhancement now triggers once per distinct draft. Focus, mouse and
   terminal-response events no longer regenerate the same draft repeatedly.
+- The draft panel now syncs live with the active terminal session, is read-only
+  while connected, clears stale candidates when the terminal draft changes, and
+  refuses to inject over a draft that was modified after generation.
 
 ## 0.2.0
 

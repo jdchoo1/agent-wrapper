@@ -107,6 +107,9 @@ export function Picker({
   const activeRequest = useRef<number | null>(null);
   const generatedAutoRef = useRef<AutoTriggerInfo | null>(null);
   const generatedDraftRef = useRef("");
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const lastInjectedRef = useRef<string | null>(null);
 
   const modes: { id: EnhanceMode; label: string; hint: string; icon: ReactNode }[] = [
     {
@@ -236,6 +239,16 @@ export function Picker({
     if (!quick || quick.nonce === lastNonce.current) return;
     lastNonce.current = quick.nonce;
 
+    // Never auto-enhance the candidate we just injected; it is already the
+    // enhanced result. A manual hotkey (auto == null) may still re-enhance it.
+    if (
+      quick.auto &&
+      quick.source === "terminal" &&
+      quick.text === lastInjectedRef.current
+    ) {
+      return;
+    }
+
     if (busy) {
       toast.info(t("quickBusy"));
       return;
@@ -266,16 +279,68 @@ export function Picker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quick]);
 
+  useEffect(() => {
+    if (!activeSession) return;
+    const sessionId = activeSession.id;
+    let cancelled = false;
+    let syncing = false;
+
+    const sync = async () => {
+      if (syncing) return;
+      syncing = true;
+      try {
+        const current = await api.sessionDraft(sessionId);
+        if (cancelled || !current.available || current.draft === draftRef.current) {
+          return;
+        }
+        // Do not overwrite active editing in the app; the terminal is the
+        // source of truth whenever the user is not typing in this textarea.
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active.tagName === "TEXTAREA") {
+          return;
+        }
+        setDraft(current.draft);
+        if (current.draft !== generatedDraftRef.current) {
+          const requestId = activeRequest.current;
+          if (requestId !== null) {
+            activeRequest.current = null;
+            void api.cancelEnhance(requestId).catch(() => undefined);
+            setBusy(false);
+            setElapsed(0);
+          }
+          setCandidates([]);
+          setSelected(0);
+          setContextInfo(null);
+          generatedAutoRef.current = null;
+          generatedDraftRef.current = "";
+          toast.info(t("terminalDraftChanged"));
+        }
+      } catch {
+        // A closing session is expected to fail transiently.
+      } finally {
+        syncing = false;
+      }
+    };
+
+    const timer = window.setInterval(() => void sync(), 1000);
+    void sync();
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSession, t]);
+
   const useCandidate = async (candidate: Candidate) => {
     if (activeSession) {
-      const auto = generatedAutoRef.current;
-      const expectedDraft = auto ? generatedDraftRef.current : null;
+      const expectedDraft = generatedDraftRef.current || null;
       try {
         await api.injectCandidate(
           activeSession.id,
           candidate.content,
           expectedDraft,
         );
+        lastInjectedRef.current = candidate.content;
         toast.success(t("injected", { agent: activeSession.agent }));
         await api.hideMain();
       } catch (reason) {
@@ -468,8 +533,11 @@ export function Picker({
           <Textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
+            readOnly={Boolean(activeSession)}
             placeholder={t("draftPlaceholder")}
-            className="min-h-[110px]"
+            className={
+              activeSession ? "min-h-[110px] bg-secondary/40" : "min-h-[110px]"
+            }
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1.5">

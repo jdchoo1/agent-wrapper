@@ -131,6 +131,11 @@ response events do not re-trigger it, and you can edit the draft to trigger it
 again. It only acts on the current `aw` session and never sends a prompt
 automatically.
 
+While a terminal session is active, the draft panel mirrors the terminal input
+and is read-only — edit the draft in the terminal. If the terminal draft changes,
+stale candidates are cleared, and a candidate is never injected over a draft that
+no longer matches what was enhanced.
+
 ### What the wrapper can read
 
 The wrapper mirrors ordinary line editing: printable text, Backspace, Ctrl+U,
