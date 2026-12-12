@@ -40,11 +40,11 @@
 
 ### Changed
 
-- Reworked the GitHub Pages landing page around a dark editorial layout:
-  an announcement bar, large editorial hero, tilted demo window, bento product
-  cards, case tiles, contributor/task grid, principles, FAQ accordion and a
-  final amber CTA. The palette uses owl espresso, cream and amber instead of
-  editorial's neutral dark.
+- Reworked the GitHub Pages landing page around a warm owl-inspired palette
+  (cream paper, espresso ink, caramel and amber): a collage hero with floating
+  terminal notes, a click-to-play demo poster, before/after case tiles, a
+  ranking-style flow panel, guide and contribution tiles, install steps, an FAQ
+  grid, a final CTA and a large footer watermark.
 - Refreshed the English and Chinese README picker/settings screenshots and
   regenerated the demo GIFs on a clean paper background without the old dotted
   pattern.
