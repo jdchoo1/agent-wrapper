@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Page not found — agent-wrapper</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/png" href="assets/logo.png" />
+    <link rel="stylesheet" href="site.css" />
+    <script>
+      try {
+        var lang = localStorage.getItem("aw-lang") || ((navigator.language || "").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      } catch (error) {}
+    </script>
+  </head>
+  <body data-title-en="Page not found — agent-wrapper" data-title-zh="页面不存在 — agent-wrapper">
+    <header class="nav">
+      <div class="shell nav-inner">
+        <a class="brand" href="index.html">
+          <img src="assets/logo.png" width="36" height="36" alt="" />
+          <span>agent-wrapper</span>
+        </a>
+        <div class="nav-tools">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" data-lang-button="en" aria-pressed="true">EN</button>
+            <button type="button" data-lang-button="zh" aria-pressed="false">中文</button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="shell notfound">
+      <p class="eyebrow"><span data-lang="en">404 · Not found</span><span data-lang="zh">404 · 页面不存在</span></p>
+      <h1><span data-lang="en">This draft never made it.</span><span data-lang="zh">这份草稿没走到这里。</span></h1>
+      <p><span data-lang="en">The page you requested does not exist. The prompt enhancer, however, does.</span><span data-lang="zh">你访问的页面不存在，但提示词增强器还在。</span></p>
+      <a class="btn btn-primary" href="index.html"><span data-lang="en">Back home</span><span data-lang="zh">返回首页</span></a>
+    </main>
+    <script src="site.js" defer></script>
+  </body>
+</html>

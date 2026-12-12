@@ -128,8 +128,9 @@ hotkey. It requires the desktop app to be running and is disabled by default:
 never intercepted; if you send the draft first, the stale candidates are
 discarded. Each distinct draft is enhanced only once — focus, mouse and terminal
 response events do not re-trigger it, and you can edit the draft to trigger it
-again. It only acts on the current `aw` session and never sends a prompt
-automatically.
+again. After a candidate is injected, idle enhancement pauses until the input is
+cleared or sent, so appending to an injected candidate does not regenerate it.
+It only acts on the current `aw` session and never sends a prompt automatically.
 
 While a terminal session is active, the draft panel mirrors the terminal input
 and is read-only — edit the draft in the terminal. If the terminal draft changes,

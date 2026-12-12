@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Website, cases and prompt guides
+    url: https://jdchoo1.github.io/agent-wrapper/
+    about: See the live demo, three real before/after cases, and six prompt-craft guides.
   - name: Usage and troubleshooting
     url: https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/TROUBLESHOOTING.md
     about: Check common setup, provider and terminal-wrapper problems first.

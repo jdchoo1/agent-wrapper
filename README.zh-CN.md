@@ -9,6 +9,7 @@
 
   <p>
     <a href="https://github.com/jdchoo1/agent-wrapper/actions/workflows/ci.yml"><img src="https://github.com/jdchoo1/agent-wrapper/actions/workflows/ci.yml/badge.svg" alt="CI 状态" /></a>
+    <a href="https://jdchoo1.github.io/agent-wrapper/"><img src="https://img.shields.io/badge/website-live-4f46e5.svg" alt="项目网站" /></a>
     <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.2.0-blue.svg" alt="版本 0.2.0" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT 许可证" /></a>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-1.82%2B-orange.svg" alt="Rust 1.82+" /></a>
@@ -16,10 +17,18 @@
     <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="欢迎提交 Pull Request" /></a>
   </p>
 
-  <p><a href="README.md">English</a> · <strong>简体中文</strong></p>
+  <p><a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://jdchoo1.github.io/agent-wrapper/">项目网站</a></p>
 </div>
 
 ---
+
+<p align="center">
+  <a href="https://jdchoo1.github.io/agent-wrapper/">
+    <img src="docs/assets/demo.zh-CN.gif" width="900" alt="演示：在 aw 启动的 Claude Code 中输入草稿，agent-wrapper 生成结构化候选；选中的候选回填到终端输入框，不会自动发送。" />
+  </a>
+  <br />
+  <sub>aw 流程演示；App 界面为真实截图。</sub>
+</p>
 
 ![agent-wrapper 中文桌面端展示速率限制接口的 3 个结构化提示词候选](docs/assets/screenshot-picker.zh-CN.png)
 
@@ -49,7 +58,7 @@ Agent，把最终选择权留给你，并且不会替你发送任何内容。
 - **设置自动保存、热键录制、托盘常驻、可选开机自启、生成进度、系统通知，
   以及生成中断。**
 - **中英文界面**：应用与托盘菜单可随时切换中英文，选择会自动保存。
-- **可选空闲自动增强**：输入停顿后自动生成候选；默认关闭。
+- **可选空闲自动增强**：输入停顿后自动生成候选；注入候选后暂停，直到清空或发送。
 - **Rust + Tauri + React**，无遥测，本地占用小。
 
 ## 工作方式
@@ -66,6 +75,45 @@ Agent，把最终选择权留给你，并且不会替你发送任何内容。
 ```
 
 不劫持 Enter、不自动发送、不做进程注入。
+
+## 案例：从一句话到 LangGPT Prompt
+
+通过 `aw` 输入的口语化草稿，可以变成一份可 review 的任务说明。下面是真实生成结果：
+`qwen3.5:9b`，temperature `0.7`，候选数量 3。[完整案例库](https://jdchoo1.github.io/agent-wrapper/cases.html)
+还包含电商出图和通用写作。
+
+**之前** — 在终端输入：
+
+> 给登录接口加个限流，别误伤正常用户，顺便补测试。
+
+**之后** — 其中一条候选的节选：
+
+```markdown
+# Role: 质量保障与容错工程师
+
+## Goal
+- Outcome: 交付一个具备完善错误处理和边界防御的登录限流方案，并通过严格的测试验证。
+- Done Criteria:
+  - 明确了所有边界条件（如：新用户首次、IP 变更、短时间高频等）。
+  - 定义了误伤场景下的降级或补偿策略。
+  - 提供了详细的测试用例集（包含正常、异常、极限情况）。
+  - 制定了若限流逻辑失效时的回滚方案。
+- Non-Goals:
+  - 仅实现功能而无容错机制。
+  - 忽略对“误伤”场景的专项测试。
+
+## Rules
+1. **核心约束**：必须针对“误伤正常用户”这一风险点，设计具体的检测与缓解逻辑（如白名单、动态阈值调整）。
+2. **禁止事项**：
+   - 禁止在未定义回滚方案的情况下直接上线。
+   - 禁止忽略测试用例中的失败场景描述。
+3. **待确认项**：对于具体的限流数值、白名单规则等，必须标记为“待确认”，不得强行假设。
+```
+
+具体阈值、存储方式和响应契约仍然由人决定。App 只是把缺失的部分变得可见。
+
+→ [完整原始输出](docs/CASES.zh-CN.md) ·
+[Prompt 方法专题](https://jdchoo1.github.io/agent-wrapper/guides.html)
 
 ## 支持的 Agent
 
@@ -189,6 +237,11 @@ enhance = "CmdOrCtrl+Shift+Space"
 
 ## 文档
 
+- [项目网站](https://jdchoo1.github.io/agent-wrapper/) — 在线演示、案例库、专题与贡献入口。
+- [案例库](docs/CASES.zh-CN.md) — 三个真实的 LangGPT 前后对比案例。
+- [Prompt 方法专题](https://jdchoo1.github.io/agent-wrapper/guides.html) —
+  Prompt 缺失项、代码验收、出图模板、模型对比、本地模型可靠性与真实案例。
+- [内容日历](docs/CONTENT.md) — 接下来写什么，以及如何提议选题。
 - [使用指南](docs/USAGE.md) — 安装、Provider、终端集成、隐私和回退行为。
 - [架构](docs/ARCHITECTURE.md) — 模型 Provider、提示词组装、终端会话桥和非目标。
 - [故障排查](docs/TROUBLESHOOTING.md) — Ollama、Provider、热键和 wrapper 问题。
@@ -226,6 +279,11 @@ enhance = "CmdOrCtrl+Shift+Space"
 
 欢迎提交真实 Agent 的兼容性报告、上下文适配器和文档改进。开始前请阅读
 [CONTRIBUTING.md](CONTRIBUTING.md) 和[行为准则](CODE_OF_CONDUCT.md)。
+
+想找第一个任务？[入门任务](CONTRIBUTING.md#starter-tasks)包括行业 Prompt 模板、
+Ollama / LM Studio 配置、快捷键修复、Demo、README 翻译和测试案例。我们会在 3 个
+工作日内回应新 Issue 与 PR，在 Release 中致谢，并把贡献者列入
+[CONTRIBUTORS.md](CONTRIBUTORS.md)。
 
 如果 agent-wrapper 对你有帮助，点一个 Star 可以让更多 Agent 用户发现它。
 

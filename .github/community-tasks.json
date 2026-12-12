@@ -1,0 +1,32 @@
+[
+  {
+    "title": "[task] Add an industry prompt template",
+    "labels": ["enhancement", "good first issue"],
+    "body": "Add one production-useful prompt template for an industry such as legal, healthcare, finance, or education.\n\n**Scope**\n- Put the template in `core/templates/` (or document it under `docs/` if it is not a new mode).\n- Keep the LangGPT-style structure: role, goal/done criteria, inputs and placeholders, rules, workflow, output format.\n- Include one short before/after example using a realistic draft.\n- Wire it into a mode or the documentation; do not invent domain facts.\n\n**Acceptance criteria**\n- [ ] The template is reachable from the app or a documented entry point.\n- [ ] Placeholders are explicit; no unsafe domain advice is presented as fact.\n- [ ] The example is reproducible.\n- [ ] `scripts/smoke-test.sh` passes (or the docs-only exception is explained).\n\n**Files:** `core/templates/`, `core/src/meta_prompt.rs`, `docs/`\n\nComment here if you want to take this task so others do not duplicate it. See [CONTRIBUTING.md](https://github.com/jdchoo1/agent-wrapper/blob/dev/CONTRIBUTING.md#starter-tasks)."
+  },
+  {
+    "title": "[task] Add an Ollama / LM Studio configuration recipe",
+    "labels": ["documentation", "good first issue"],
+    "body": "Test and document one real local-model setup so the next user does not have to rediscover it.\n\n**Scope**\n- Test the app against a real Ollama or LM Studio endpoint.\n- Document the model tag, base URL, context length (`num_ctx` where relevant), timeout, and any hardware caveats.\n- Show the exact Settings values and a minimal `config.toml` snippet.\n- Note what happens when the model is missing or the endpoint is offline.\n\n**Acceptance criteria**\n- [ ] A new user can copy the config and reproduce the connection.\n- [ ] The guide names the tested model and version/digest.\n- [ ] No API keys or private endpoints are included.\n- [ ] Linked from `docs/USAGE.md` or a provider note.\n\n**Files:** `docs/USAGE.md`, `docs/`, `README.md`\n\nComment here if you want to take this task."
+  },
+  {
+    "title": "[task] Fix a system shortcut / hotkey issue",
+    "labels": ["bug", "good first issue"],
+    "body": "Help make the global hotkey reliable on your operating system.\n\n**Scope**\n- Reproduce a shortcut issue on macOS, Windows, or Linux.\n- Include the OS, keyboard layout, app version, and exact shortcut.\n- Explain the expected behavior and the smallest fix.\n- Add or update a test where the logic can be tested; manual test steps are fine for OS-level behavior.\n\n**Acceptance criteria**\n- [ ] The issue includes a reproducible case.\n- [ ] The fix is scoped to the shortcut problem.\n- [ ] The shortcut still works in the clipboard and terminal flows.\n- [ ] No regression in the recorded hotkey path.\n\n**Files:** `app/src/`, `app/src-tauri/src/`, `docs/TROUBLESHOOTING.md`\n\nComment here if you want to take this task."
+  },
+  {
+    "title": "[task] Record a demo or write a case study",
+    "labels": ["documentation", "good first issue"],
+    "body": "Show a real before/after using `aw` and the desktop app.\n\n**Scope**\n- Use a real draft and the actual app.\n- Record a short GIF (10–20 seconds) or write a before/after case.\n- Disclose the model, temperature, and any human edits.\n- Add it to `docs/CASES.md` and, if possible, the website case gallery.\n- Remove secrets, private prompts, and personal paths.\n\n**Acceptance criteria**\n- [ ] The draft and the generated prompt are both shown.\n- [ ] The output is not presented as unedited model output if it was edited.\n- [ ] The asset is reasonably sized and has alt text.\n- [ ] The case follows the existing LangGPT structure.\n\n**Files:** `docs/CASES.md`, `docs/assets/`, `docs/cases.html`\n\nComment here if you want to take this task."
+  },
+  {
+    "title": "[task] Translate the README or a guide",
+    "labels": ["documentation", "good first issue"],
+    "body": "Make the project accessible in another language.\n\n**Scope**\n- Translate the README or one guide while keeping commands, configuration keys, and links identical.\n- Keep the same section order and image alt text meaning.\n- Link the translation from the language switcher or the original page.\n- Do not translate code identifiers or command names.\n\n**Acceptance criteria**\n- [ ] Commands and config keys match the source.\n- [ ] Internal links resolve.\n- [ ] The language switcher links both directions.\n- [ ] A native or fluent speaker has reviewed the tone (say who reviewed it).\n\n**Files:** `README*.md`, `docs/`, `docs/index.html`\n\nComment here if you want to take this task."
+  },
+  {
+    "title": "[task] Add a test case",
+    "labels": ["rust", "good first issue"],
+    "body": "Strengthen the parser, session, hotkey, or terminal-input edge cases.\n\n**Scope**\n- Pick an uncovered edge case: malformed candidate output, a session race, an OSC/CSI sequence, a hotkey conflict, or a UI state.\n- Write the smallest failing test first.\n- Fix the behavior if it is a bug, or document the intended behavior.\n- Keep the test deterministic and fast.\n\n**Acceptance criteria**\n- [ ] The test fails before the change and passes after it (or the bug is documented).\n- [ ] `scripts/smoke-test.sh` passes.\n- [ ] The test has a descriptive name and a short comment only where needed.\n\n**Files:** `core/src/`, `wrapper/src/`, `app/src/`\n\nComment here if you want to take this task."
+  }
+]

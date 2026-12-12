@@ -10,6 +10,7 @@
 
   <p>
     <a href="https://github.com/jdchoo1/agent-wrapper/actions/workflows/ci.yml"><img src="https://github.com/jdchoo1/agent-wrapper/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
+    <a href="https://jdchoo1.github.io/agent-wrapper/"><img src="https://img.shields.io/badge/website-live-4f46e5.svg" alt="Website" /></a>
     <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.2.0-blue.svg" alt="Version 0.2.0" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT license" /></a>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-1.82%2B-orange.svg" alt="Rust 1.82+" /></a>
@@ -17,10 +18,18 @@
     <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="Pull requests welcome" /></a>
   </p>
 
-  <p><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
+  <p><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://jdchoo1.github.io/agent-wrapper/">Website</a></p>
 </div>
 
 ---
+
+<p align="center">
+  <a href="https://jdchoo1.github.io/agent-wrapper/">
+    <img src="docs/assets/demo.en.gif" width="900" alt="Demo: a draft typed in Claude Code through aw is turned into structured candidates in agent-wrapper; the chosen candidate fills the terminal input but is not sent." />
+  </a>
+  <br />
+  <sub>Illustrative demo of the <code>aw</code> flow; the app screenshots are real.</sub>
+</p>
 
 ![agent-wrapper desktop app (English) showing structured prompt candidates for a rate limiter request](docs/assets/screenshot-picker.en.png)
 
@@ -74,6 +83,40 @@ Clipboard flow
 ```
 
 No Enter hijacking. No automatic sending. No process injection.
+
+## Case study: from a sentence to a LangGPT prompt
+
+A rough draft typed through `aw` becomes a reviewable specification. This is a
+real generation with `qwen3.5:9b` at temperature `0.7` (candidate count: 3); the
+[full case gallery](https://jdchoo1.github.io/agent-wrapper/cases.html) includes
+development, e-commerce image, and general-writing examples.
+
+**Before** — typed in the terminal:
+
+> Add rate limiting to the login endpoint, don't hurt normal users, and add tests.
+
+**After** — one generated candidate, excerpted:
+
+```markdown
+# Role: QA & Security Specialist
+
+## Goal
+- Outcome: A complete specification and implementation plan for login rate limiting that rigorously defines error states, boundaries, and safety nets.
+- Done Criteria: Error handling is explicit, edge cases are covered, rollback procedures are defined, and acceptance tests are passed.
+- Non-Goals: Do not implement business logic changes unrelated to security limits.
+
+## Rules
+1. Must define specific HTTP response codes or error messages when limits are hit.
+2. Must handle edge cases: e.g., what if the limit counter fails? What about first-time users?
+3. Do not assume a single limit value; use `{RATE_LIMIT_VALUE}`.
+4. Must include a rollback mechanism description in case the new limiter causes system-wide issues.
+```
+
+The exact limits, storage layer, and response contract are still human
+decisions. The app only made the missing pieces visible.
+
+→ [Full case with the verbatim output](docs/CASES.md) ·
+[Prompt craft guides](https://jdchoo1.github.io/agent-wrapper/guides.html)
 
 ## Supported agents
 
@@ -209,6 +252,15 @@ privacy notes are in [docs/USAGE.md](docs/USAGE.md).
 
 ## Documentation
 
+- [Website](https://jdchoo1.github.io/agent-wrapper/) — live demo, case gallery,
+  guides and contribution entry points.
+- [Case gallery](docs/CASES.md) — three real before/after cases in LangGPT
+  structure.
+- [Prompt craft guides](https://jdchoo1.github.io/agent-wrapper/guides.html) —
+  prompt gaps, code acceptance, image templates, model comparison, local-model
+  reliability, and a real end-to-end walkthrough.
+- [Content calendar](docs/CONTENT.md) — what we publish next and how to propose
+  a topic.
 - [Usage guide](docs/USAGE.md) — install, providers, terminal integration,
   privacy, and fallback behavior.
 - [Architecture](docs/ARCHITECTURE.md) — model providers, prompt assembly,
@@ -254,6 +306,12 @@ Signing and notarization require an Apple Developer account. They are on the
 Contributions are welcome, especially real-agent compatibility reports and
 context adapters. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and follow the
 [Code of Conduct](CODE_OF_CONDUCT.md).
+
+Looking for a first task? The [starter tasks](CONTRIBUTING.md#starter-tasks)
+include an industry prompt template, an Ollama / LM Studio recipe, a shortcut
+fix, a demo, a README translation, and a test case. We acknowledge new issues
+and pull requests within 3 business days, credit merged work in the release
+notes, and list contributors in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 If agent-wrapper saves you time, a star helps other agent users find it.
 

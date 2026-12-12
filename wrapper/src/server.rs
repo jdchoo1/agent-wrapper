@@ -42,6 +42,7 @@ pub struct SharedSession {
     writer: Arc<Mutex<Box<dyn Write + Send>>>,
     auto_cache: Mutex<AutoSettingsCache>,
     last_idle_draft: Mutex<Option<String>>,
+    suppress_idle: AtomicBool,
 }
 
 impl SharedSession {
@@ -119,6 +120,14 @@ impl SharedSession {
         let Some(snapshot) = self.snapshot() else {
             return;
         };
+        // After injecting a candidate, do not auto-enhance again until the
+        // input has been cleared/submitted or manually triggered.
+        if self.suppress_idle.load(Ordering::Relaxed) {
+            if snapshot.draft.trim().is_empty() {
+                self.suppress_idle.store(false, Ordering::Relaxed);
+            }
+            return;
+        }
         if !snapshot.available || snapshot.draft.trim().is_empty() {
             return;
         }
@@ -191,6 +200,7 @@ impl SharedSession {
         if let Ok(mut last_draft) = self.last_idle_draft.lock() {
             *last_draft = Some(text.clone());
         }
+        self.suppress_idle.store(true, Ordering::Relaxed);
         Ok(if self.bracketed_paste() {
             "bracketed-paste".to_string()
         } else {
@@ -227,6 +237,7 @@ impl SessionHost {
             writer,
             auto_cache: Mutex::new(AutoSettingsCache::default()),
             last_idle_draft: Mutex::new(None),
+            suppress_idle: AtomicBool::new(false),
         });
         let stop = Arc::new(AtomicBool::new(false));
         let thread_state = Arc::clone(&shared);
