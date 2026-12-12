@@ -1,0 +1,61 @@
+name: Open site PR
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - ".github/workflows/open-site-pr.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const existing = await github.paginate(github.rest.pulls.list, {
+              owner,
+              repo,
+              state: "open",
+              head: `${owner}:dev`,
+              base: "main",
+              per_page: 100,
+            });
+            if (existing.length > 0) {
+              core.info(`Open site PR already exists: #${existing[0].number}`);
+              return;
+            }
+            const pr = await github.rest.pulls.create({
+              owner,
+              repo,
+              head: "dev",
+              base: "main",
+              title: "Design: owl palette and editorial site layout",
+              body: [
+                "## Summary",
+                "",
+                "- Redesign the GitHub Pages site with a warm owl palette and a editorial editorial layout.",
+                "- Add click-to-play demo posters and clean, dot-free GIF backgrounds.",
+                "- Refresh the English and Chinese README picker/settings screenshots.",
+                "- Group Dependabot minor/patch updates and handle major upgrades manually.",
+                "- Add a maintainer cleanup workflow for Dependabot PRs.",
+                "",
+                "## Testing",
+                "",
+                "- `scripts/smoke-test.sh`",
+                "- Playwright at 1440px and 390px, English and Chinese",
+                "- No console errors, broken local links, or horizontal overflow",
+                "",
+                "## Deploy",
+                "",
+                "Merging this PR triggers Deploy site from `main`; GitHub Pages is enabled.",
+              ].join("\n"),
+            });
+            core.info(`Created PR #${pr.data.number}: ${pr.data.html_url}`);
