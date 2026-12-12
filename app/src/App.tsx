@@ -17,22 +17,12 @@ import {
   type BootstrapStatus,
   type QuickEnhancePayload,
 } from "./lib/api";
+import { I18nProvider, useI18n, type Language } from "./lib/i18n";
 import { cn } from "./lib/utils";
 import { Picker } from "./pages/Picker";
 import { Settings } from "./pages/Settings";
 
 type View = "picker" | "settings";
-
-const PAGE_META: Record<View, { title: string; desc: string }> = {
-  picker: {
-    title: "提示词增强",
-    desc: "本地或外部模型生成候选，选择后回填终端或复制到剪贴板",
-  },
-  settings: {
-    title: "设置",
-    desc: "模型、候选数量、全局热键与启动行为",
-  },
-};
 
 function RailButton({
   active = false,
@@ -67,6 +57,20 @@ function RailButton({
 }
 
 export default function App() {
+  const [language, setLanguage] = useState<Language>("zh");
+  return (
+    <I18nProvider language={language}>
+      <AppShell onLanguageChange={setLanguage} />
+    </I18nProvider>
+  );
+}
+
+function AppShell({
+  onLanguageChange,
+}: {
+  onLanguageChange: (language: Language) => void;
+}) {
+  const { t } = useI18n();
   const [status, setStatus] = useState<BootstrapStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -101,8 +105,17 @@ export default function App() {
 
   useEffect(() => {
     refresh();
+    void api.frontendReady().catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!status) return;
+    onLanguageChange(
+      status.config.general.language === "en" ? "en" : "zh",
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status?.config.general.language]);
 
   useEffect(() => {
     const pending = listen<QuickEnhancePayload>("quick-enhance", (event) => {
@@ -111,6 +124,7 @@ export default function App() {
         text: event.payload.text ?? "",
         source: event.payload.source === "terminal" ? "terminal" : "clipboard",
         session: event.payload.session ?? null,
+        auto: event.payload.auto ?? null,
         nonce: Date.now(),
       });
     });
@@ -142,7 +156,7 @@ export default function App() {
               <AlertCircle size={18} />
             </div>
             <div>
-              <h1 className="text-sm font-semibold">初始化失败</h1>
+              <h1 className="text-sm font-semibold">{t("initFailed")}</h1>
               <p className="mt-1 break-words text-xs text-muted-foreground">{error}</p>
             </div>
           </div>
@@ -153,7 +167,7 @@ export default function App() {
               ) : (
                 <RefreshCw size={14} />
               )}
-              重试
+              {t("retry")}
             </Button>
             <Button
               variant="outline"
@@ -162,7 +176,7 @@ export default function App() {
               }
             >
               <FolderOpen size={14} />
-              打开配置目录
+              {t("openDataDir")}
             </Button>
           </div>
         </div>
@@ -175,7 +189,16 @@ export default function App() {
     return <BootScreen ready={false} exiting={false} />;
   }
 
-  const meta = PAGE_META[view];
+  const pageMeta = {
+    picker: {
+      title: t("pagePickerTitle"),
+      desc: t("pagePickerDesc"),
+    },
+    settings: {
+      title: t("pageSettingsTitle"),
+      desc: t("pageSettingsDesc"),
+    },
+  }[view];
   const isOllama = status.model.provider === "ollama";
   const modelReady = isOllama
     ? status.model.checked &&
@@ -186,11 +209,11 @@ export default function App() {
     ? status.model.checked
       ? status.model.reachable
         ? status.model.model_present
-          ? "Ollama 已连接"
-          : "模型未安装"
-        : "Ollama 未连接"
-      : "Ollama"
-    : "OpenAI Compatible";
+          ? t("statusOllamaConnected")
+          : t("statusModelMissing")
+        : t("statusOllamaDisconnected")
+      : t("statusOllama")
+    : t("statusOpenAiCompatible");
   const statusDot = isOllama
     ? modelReady
       ? "bg-emerald-500"
@@ -214,7 +237,7 @@ export default function App() {
         <nav className="flex flex-col items-center gap-1">
           <RailButton
             active={view === "picker"}
-            title="提示词增强"
+            title={t("pagePickerTitle")}
             onClick={() => setView("picker")}
           >
             <Sparkles size={19} />
@@ -223,7 +246,7 @@ export default function App() {
 
         <div className="mt-auto flex flex-col items-center gap-1 pt-2">
           <RailButton
-            title="打开配置目录"
+            title={t("openDataDir")}
             onClick={() =>
               void api
                 .openDataDir()
@@ -234,7 +257,7 @@ export default function App() {
           </RailButton>
           <RailButton
             active={view === "settings"}
-            title="设置"
+            title={t("pageSettingsTitle")}
             onClick={() => setView("settings")}
           >
             <SettingsIcon size={19} />
@@ -245,8 +268,8 @@ export default function App() {
       <div className="flex flex-1 flex-col overflow-hidden">
         <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-6">
           <div>
-            <h1 className="text-lg font-semibold leading-tight">{meta.title}</h1>
-            <p className="text-xs text-muted-foreground">{meta.desc}</p>
+            <h1 className="text-lg font-semibold leading-tight">{pageMeta.title}</h1>
+            <p className="text-xs text-muted-foreground">{pageMeta.desc}</p>
           </div>
           <div className="flex items-center gap-2">
             {modelReady ? (
@@ -259,7 +282,7 @@ export default function App() {
                 type="button"
                 onClick={refresh}
                 disabled={refreshing}
-                title="点击重新检测"
+                title={t("retryCheck")}
                 className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-1 focus-visible:ring-offset-card disabled:opacity-60"
               >
                 <span className={cn("h-1.5 w-1.5 rounded-full", statusDot)} />
@@ -282,7 +305,11 @@ export default function App() {
             {view === "picker" ? (
               <Picker status={status} quick={quick} />
             ) : (
-              <Settings status={status} onRefresh={refresh} />
+              <Settings
+                status={status}
+                onRefresh={refresh}
+                onLanguageChange={onLanguageChange}
+              />
             )}
           </div>
         </main>

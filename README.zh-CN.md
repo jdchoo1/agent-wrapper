@@ -21,7 +21,7 @@
 
 ---
 
-![agent-wrapper 桌面端展示速率限制接口的 3 个结构化提示词候选](docs/assets/screenshot-picker.png)
+![agent-wrapper 中文桌面端展示速率限制接口的 3 个结构化提示词候选](docs/assets/screenshot-picker.zh-CN.png)
 
 ## 为什么用 agent-wrapper？
 
@@ -48,6 +48,9 @@ Agent，把最终选择权留给你，并且不会替你发送任何内容。
   外部 Provider 可关闭上下文开关。
 - **设置自动保存、热键录制、托盘常驻、可选开机自启、生成进度、系统通知，
   以及生成中断。**
+- **中英文界面**：应用与托盘菜单可随时切换中英文，选择会自动保存。
+- **可选自动增强**：在终端拦截 Enter 先展示候选，或输入停顿后自动生成候选；
+  两者默认关闭。
 - **Rust + Tauri + React**，无遥测，本地占用小。
 
 ## 工作方式
@@ -97,7 +100,8 @@ macOS 构建目前未签名、未公证。如果首次打开被 Gatekeeper 拦�
 - **Ollama：** 保持默认 `http://localhost:11434`，点击「获取模型列表」并选择模型。
 - **OpenAI-compatible：** 填写 Base URL、模型名和 API Key；缺少 `/v1` 时会自动补齐。
 
-配置文件位于 `~/.agent-wrapper/config.toml`，设置修改后自动保存。
+配置文件位于 `~/.agent-wrapper/config.toml`，设置修改后自动保存。界面语言和托盘菜单可在
+**设置 → 增强设置 → 界面语言** 中切换中英文。
 
 从旧版项目名升级时，首次启动会把 `~/.prompt-filter` 数据迁移到
 `~/.agent-wrapper`；旧的 `PROMPT_FILTER_*` 环境变量仍然兼容。
@@ -108,7 +112,7 @@ macOS 构建目前未签名、未公证。如果首次打开被 Gatekeeper 拦�
 
 ```bash
 # 有源码时
-cargo install --path agent-wrapper
+cargo install --path wrapper
 
 # 或者从 Releases 下载 aw-<target>，重命名为 aw（Windows 为 aw.exe）后加入 PATH
 aw claude        # 也可以是 aw opencode / aw pi / aw hermes
@@ -150,6 +154,9 @@ candidate_count = 3
 mode = "dev"        # dev | image | general
 auto_start = true
 include_agent_context = true
+language = "zh"     # zh | en
+auto_enter = false  # 终端里拦截 Enter，先展示候选
+auto_idle = false   # 输入停顿后自动生成候选
 
 [hotkey]
 enabled = true
@@ -160,7 +167,7 @@ enhance = "CmdOrCtrl+Shift+Space"
 [docs/USAGE.md](docs/USAGE.md)。
 
 <p align="center">
-  <img src="docs/assets/screenshot-settings.png" width="820" alt="agent-wrapper 设置页：模型 Provider、候选数量、默认模式、全局热键、Agent 上下文和开机自启" />
+  <img src="docs/assets/screenshot-settings.zh-CN.png" width="820" alt="agent-wrapper 中文设置页：模型 Provider、候选数量、默认模式、界面语言、全局热键、Agent 上下文、开机自启和自动增强" />
 </p>
 
 ## 上下文与隐私

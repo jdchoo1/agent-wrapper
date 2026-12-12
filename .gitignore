@@ -17,20 +17,31 @@ pnpm-debug.log*
 *.local
 .agent-wrapper
 .prompt-filter
+config/config.toml
 
 # Editors and OS metadata
 .DS_Store
+.AppleDouble
+._*
 .idea/
 .vscode/
 .claude/
 .cursor/
+*.swp
+*~
 
 # Generated or local-only material
 *.log
 *build-release.sh
 thirdParty/
+.playwright-cli/
+playwright-report/
+test-results/
+.pnpm-store/
 
 # Coverage and temporary files
 coverage/
 *.tmp
 *.bak
+*.orig
+*.rej

@@ -4,6 +4,14 @@
 
 ### Added
 
+- Optional automatic terminal enhancement via `aw`: **Enhance on Enter**
+  (`general.auto_enter`) holds Enter and shows candidates before sending, and
+  **Enhance when idle** (`general.auto_idle`) generates candidates after a
+  typing pause. Both are off by default and never send a prompt automatically.
+- Bilingual Chinese/English interface: switch the app and tray menu language in
+  Settings (`general.language`), with notifications following the same choice.
+- Language-specific README screenshots: English assets for `README.md` and
+  Chinese assets for `README.zh-CN.md`.
 - Bilingual README with project screenshots, an English SEO landing page and a
   full Chinese guide.
 - Open-source community files: contributing guide, code of conduct, security

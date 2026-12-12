@@ -9,6 +9,7 @@ import {
 import { toast } from "sonner";
 import { api } from "../../lib/api";
 import { formatHotkey, isMac } from "../../lib/hotkey";
+import { useI18n } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
 
 const MODIFIER_KEYS = new Set([
@@ -68,6 +69,7 @@ export function HotkeyRecorder({
   onRecordingChange?: (recording: boolean) => void;
   action?: ReactNode;
 }) {
+  const { t } = useI18n();
   const [recording, setRecording] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -86,7 +88,7 @@ export function HotkeyRecorder({
     void api
       .setHotkeyCapture(false)
       .catch((reason) => toast.error(String(reason)));
-  }, []);
+  }, [t]);
 
   const start = async () => {
     if (recording) {
@@ -102,7 +104,7 @@ export function HotkeyRecorder({
       activeRef.current = true;
       setRecording(true);
       onRecordingChangeRef.current?.(true);
-      setHint("请按下新的组合键，Esc 取消");
+      setHint(t("hotkeyPressNew"));
       buttonRef.current?.focus();
     } catch (error) {
       toast.error(String(error));
@@ -124,13 +126,13 @@ export function HotkeyRecorder({
       if (!key) {
         setHint(
           MODIFIER_KEYS.has(event.key)
-            ? "继续按下一个普通键…"
-            : "该按键不支持，请换一个组合",
+            ? t("hotkeyKeepPressing")
+            : t("hotkeyUnsupported"),
         );
         return;
       }
       if (!event.metaKey && !event.ctrlKey && !event.altKey) {
-        setHint("请至少按住 ⌘/Ctrl 或 Alt，可再加 Shift");
+        setHint(t("hotkeyNeedModifier"));
         return;
       }
 
@@ -141,18 +143,18 @@ export function HotkeyRecorder({
       if (event.shiftKey) parts.push("Shift");
       parts.push(key);
       onChange(parts.join("+"));
-      stop("已记录，自动保存后生效");
+      stop(t("hotkeyRecorded"));
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [recording, onChange, stop]);
+  }, [recording, onChange, stop, t]);
 
   useEffect(() => {
     if (!recording) return;
-    const onBlur = () => stop("已取消录制");
+    const onBlur = () => stop(t("hotkeyCancelled"));
     window.addEventListener("blur", onBlur);
     return () => window.removeEventListener("blur", onBlur);
-  }, [recording, stop]);
+  }, [recording, stop, t]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -169,13 +171,13 @@ export function HotkeyRecorder({
   return (
     <div className="grid gap-1.5 text-xs text-muted-foreground">
       <div className="flex items-center justify-between gap-3">
-        <span>全局热键</span>
+        <span>{t("hotkeyTitle")}</span>
         {action}
       </div>
       <button
         ref={buttonRef}
         type="button"
-        aria-label="录制全局热键"
+        aria-label={t("hotkeyRecordAria")}
         onClick={() => void start()}
         className={cn(
           "flex h-9 items-center justify-between rounded-md border px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-1 focus-visible:ring-offset-card",
@@ -185,7 +187,7 @@ export function HotkeyRecorder({
         )}
       >
         <span className={recording ? "animate-pulse" : ""}>
-          {recording ? "请按下组合键…" : formatHotkey(value)}
+          {recording ? t("hotkeyRecording") : formatHotkey(value)}
         </span>
         <Keyboard
           size={14}
@@ -193,7 +195,7 @@ export function HotkeyRecorder({
         />
       </button>
       <span className="text-[11px]">
-        {hint ?? "点击后直接按下组合键，Esc 取消；自动保存后生效。"}
+        {hint ?? t("hotkeyHint")}
       </span>
     </div>
   );

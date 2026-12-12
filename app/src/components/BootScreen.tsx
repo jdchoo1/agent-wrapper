@@ -1,4 +1,5 @@
 import appIcon from "../assets/app-icon.png";
+import { useI18n } from "../lib/i18n";
 import { cn } from "../lib/utils";
 
 const FLOATING_PIXELS = [
@@ -24,6 +25,7 @@ export function BootScreen({
   ready: boolean;
   exiting: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <div
       role="status"
@@ -72,7 +74,7 @@ export function BootScreen({
             agent-wrapper
           </h1>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            把口语化草稿变成清晰的 Prompt
+            {t("bootTagline")}
           </p>
         </div>
 
@@ -81,7 +83,7 @@ export function BootScreen({
             <div className="h-full w-1/3 animate-boot-progress rounded-full bg-primary" />
           </div>
           <p className="text-[11px] text-muted-foreground">
-            {ready ? "配置已加载，正在进入…" : "正在加载模型配置…"}
+            {ready ? t("bootReady") : t("bootLoading")}
           </p>
         </div>
       </div>

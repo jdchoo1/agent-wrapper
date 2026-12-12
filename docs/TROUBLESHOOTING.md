@@ -47,7 +47,7 @@ reports. Embedding models are filtered out.
 Install the wrapper and make sure Cargo's bin directory is on `PATH`:
 
 ```bash
-cargo install --path agent-wrapper
+cargo install --path wrapper
 echo "$HOME/.cargo/bin"
 ```
 

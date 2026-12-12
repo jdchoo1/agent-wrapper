@@ -4,19 +4,23 @@ mod context;
 mod generation;
 mod integration;
 
-use agent_wrapper_core::session::SessionRecord;
+use agent_wrapper_core::session::{AutoTrigger, AutoTriggerKind, SessionRecord};
 use agent_wrapper_core::{
-    Candidate, Config, EnhanceMode, ModelClient, ModelConfig, ModelProvider, ModelStatus,
+    Candidate, Config, EnhanceMode, Language, ModelClient, ModelConfig, ModelProvider, ModelStatus,
 };
 use generation::EnhanceError;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tokio::sync::oneshot;
+
+static FRONTEND_READY: AtomicBool = AtomicBool::new(false);
+static WINDOW_HIDDEN: AtomicBool = AtomicBool::new(false);
 
 #[derive(Default)]
 struct GenerationState {
@@ -30,17 +34,26 @@ struct GenerationRegistry {
 }
 
 impl GenerationRegistry {
-    fn register(&self, request_id: u64) -> Result<oneshot::Receiver<()>, String> {
+    fn register(
+        &self,
+        request_id: u64,
+        language: Language,
+    ) -> Result<oneshot::Receiver<()>, String> {
         let (sender, receiver) = oneshot::channel();
-        let mut inner = self
-            .inner
-            .lock()
-            .map_err(|_| "生成状态不可用".to_string())?;
+        let mut inner = self.inner.lock().map_err(|_| {
+            language
+                .pick("生成状态不可用", "Generation state unavailable")
+                .to_string()
+        })?;
         if inner.cancelled_before_start.remove(&request_id) {
-            return Err("已停止生成".to_string());
+            return Err(language
+                .pick("已停止生成", "Generation stopped")
+                .to_string());
         }
         if inner.pending.contains_key(&request_id) {
-            return Err("重复的生成请求".to_string());
+            return Err(language
+                .pick("重复的生成请求", "Duplicate generation request")
+                .to_string());
         }
         inner.pending.insert(request_id, sender);
         Ok(receiver)
@@ -79,10 +92,23 @@ struct QuickSession {
 }
 
 #[derive(Debug, Clone, Serialize)]
+struct AutoTriggerInfo {
+    kind: AutoTriggerKind,
+    nonce: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
 struct QuickEnhancePayload {
     text: String,
     source: String,
     session: Option<QuickSession>,
+    auto: Option<AutoTriggerInfo>,
+}
+
+#[derive(Debug, Serialize)]
+struct SessionDraft {
+    draft: String,
+    available: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -181,14 +207,24 @@ fn pick_model(models: &[String]) -> Option<String> {
     chat_models.first().map(|model| (*model).clone())
 }
 
-fn validate_hotkey(accelerator: &str) -> Result<(), String> {
+fn validate_hotkey(accelerator: &str, language: Language) -> Result<(), String> {
     accelerator
         .parse::<tauri_plugin_global_shortcut::Shortcut>()
         .map(|_| ())
-        .map_err(|error| format!("全局热键 {accelerator} 无效：{error}"))
+        .map_err(|error| {
+            format!(
+                "{} {accelerator}: {error}",
+                language.pick("全局热键无效", "Invalid global hotkey")
+            )
+        })
 }
 
-fn register_hotkey(app: &AppHandle, accelerator: &str, enabled: bool) -> Result<(), String> {
+fn register_hotkey(
+    app: &AppHandle,
+    accelerator: &str,
+    enabled: bool,
+    language: Language,
+) -> Result<(), String> {
     use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
     let manager = app.global_shortcut();
@@ -204,16 +240,27 @@ fn register_hotkey(app: &AppHandle, accelerator: &str, enabled: bool) -> Result<
     // Parse before unregistering so a typo does not remove a working shortcut.
     let shortcut = accelerator
         .parse::<tauri_plugin_global_shortcut::Shortcut>()
-        .map_err(|error| format!("全局热键 {accelerator} 无效：{error}"))?;
+        .map_err(|error| {
+            format!(
+                "{} {accelerator}: {error}",
+                language.pick("全局热键无效", "Invalid global hotkey")
+            )
+        })?;
     manager
         .unregister_all()
         .map_err(|error| error.to_string())?;
     let result = manager.register(shortcut);
     state.hotkey_active.store(result.is_ok(), Ordering::Relaxed);
-    result.map_err(|error| format!("注册全局热键 {accelerator} 失败：{error}"))
+    result.map_err(|error| {
+        format!(
+            "{} {accelerator}: {error}",
+            language.pick("注册全局热键失败", "Failed to register global hotkey")
+        )
+    })
 }
 
 fn show_main(app: &AppHandle) {
+    WINDOW_HIDDEN.store(false, Ordering::Relaxed);
     #[cfg(target_os = "macos")]
     {
         // hide_main hides the whole app so focus returns to the terminal.
@@ -259,6 +306,7 @@ fn trigger_enhance(app: &AppHandle, prefer_terminal: bool) {
                 text,
                 source: source.to_string(),
                 session,
+                auto: None,
             },
         );
     });
@@ -267,7 +315,113 @@ fn trigger_enhance(app: &AppHandle, prefer_terminal: bool) {
 fn notify(app: &AppHandle, title: &str, body: &str) {
     use tauri_plugin_notification::NotificationExt;
 
-    let _ = app.notification().builder().title(title).body(body).show();
+    if let Err(error) = app.notification().builder().title(title).body(body).show() {
+        eprintln!("agent-wrapper: notification failed: {error}");
+    }
+}
+
+/// True when the picker is not visible, so background generation should notify.
+fn window_is_hidden(app: &AppHandle) -> bool {
+    WINDOW_HIDDEN.load(Ordering::Relaxed)
+        || app
+            .get_webview_window("main")
+            .map(|window| !window.is_visible().unwrap_or(true))
+            .unwrap_or(true)
+}
+
+fn current_language() -> Language {
+    Config::load(None)
+        .map(|config| config.general.language)
+        .unwrap_or_default()
+}
+
+fn write_heartbeat() {
+    let Some(path) = Config::data_dir().ok().map(|dir| dir.join("app-heartbeat")) else {
+        return;
+    };
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(&path, SessionRecord::now_ms().to_string());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+    }
+}
+
+fn spawn_heartbeat() {
+    std::thread::spawn(|| loop {
+        write_heartbeat();
+        std::thread::sleep(Duration::from_secs(2));
+    });
+}
+
+fn spawn_auto_watcher(app: AppHandle) {
+    std::thread::spawn(move || {
+        // Let the webview mount its event listener before consuming triggers.
+        std::thread::sleep(Duration::from_millis(800));
+        loop {
+            std::thread::sleep(Duration::from_millis(200));
+            if !FRONTEND_READY.load(Ordering::Relaxed) {
+                continue;
+            }
+            let triggers = match AutoTrigger::take_pending() {
+                Ok(triggers) => triggers,
+                Err(_) => continue,
+            };
+            for trigger in triggers {
+                let Ok(record) = SessionRecord::load(&trigger.session_id) else {
+                    continue;
+                };
+                if trigger.kind == AutoTriggerKind::Enter
+                    && record.accept_auto(trigger.nonce).is_err()
+                {
+                    continue;
+                }
+                let status = match record.status() {
+                    Ok(status) => status,
+                    Err(_) => {
+                        if trigger.kind == AutoTriggerKind::Enter {
+                            let _ = record.release_enter(trigger.nonce);
+                        }
+                        continue;
+                    }
+                };
+                if !status.draft_available || status.draft.trim().is_empty() {
+                    if trigger.kind == AutoTriggerKind::Enter {
+                        let _ = record.release_enter(trigger.nonce);
+                    }
+                    continue;
+                }
+                let project = Path::new(&status.cwd)
+                    .file_name()
+                    .and_then(|value| value.to_str())
+                    .unwrap_or(&status.cwd)
+                    .to_string();
+                let payload = QuickEnhancePayload {
+                    text: status.draft,
+                    source: "terminal".to_string(),
+                    session: Some(QuickSession {
+                        id: record.id.clone(),
+                        agent: integration::agent_label(&status.agent),
+                        project,
+                        cwd: status.cwd,
+                    }),
+                    auto: Some(AutoTriggerInfo {
+                        kind: trigger.kind,
+                        nonce: trigger.nonce,
+                    }),
+                };
+                show_main(&app);
+                if app.emit("quick-enhance", payload).is_err()
+                    && trigger.kind == AutoTriggerKind::Enter
+                {
+                    let _ = record.release_enter(trigger.nonce);
+                }
+            }
+        }
+    });
 }
 
 fn apply_autostart(app: &AppHandle, enabled: bool) {
@@ -284,20 +438,30 @@ fn apply_autostart(app: &AppHandle, enabled: bool) {
     };
 }
 
-fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
-    use tauri::menu::{MenuBuilder, MenuItemBuilder};
-    use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+const TRAY_ID: &str = "main-tray";
 
-    let show_item = MenuItemBuilder::with_id("show", "显示主窗口").build(app)?;
-    let quick_item = MenuItemBuilder::with_id("quick", "增强剪贴板").build(app)?;
-    let quit_item = MenuItemBuilder::with_id("quit", "退出").build(app)?;
-    let menu = MenuBuilder::new(app)
+fn tray_menu(app: &AppHandle, language: Language) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{MenuBuilder, MenuItemBuilder};
+
+    let show_item =
+        MenuItemBuilder::with_id("show", language.pick("显示主窗口", "Show window")).build(app)?;
+    let quick_item =
+        MenuItemBuilder::with_id("quick", language.pick("增强剪贴板", "Enhance clipboard"))
+            .build(app)?;
+    let quit_item = MenuItemBuilder::with_id("quit", language.pick("退出", "Quit")).build(app)?;
+    MenuBuilder::new(app)
         .item(&show_item)
         .item(&quick_item)
         .item(&quit_item)
-        .build()?;
+        .build()
+}
 
-    let mut builder = TrayIconBuilder::new()
+fn setup_tray(app: &tauri::App, language: Language) -> tauri::Result<()> {
+    use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+
+    let menu = tray_menu(app.handle(), language)?;
+
+    let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .menu(&menu)
         .tooltip("agent-wrapper")
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -332,6 +496,7 @@ async fn bootstrap(app: AppHandle) -> Result<BootstrapStatus, String> {
         .map(|path| !path.exists())
         .unwrap_or(false);
     let mut config = Config::load(None).map_err(|error| format!("读取配置失败：{error}"))?;
+    let language = config.general.language;
     config.ensure_dirs().map_err(|error| error.to_string())?;
 
     let mut model = if config.model.provider == ModelProvider::Ollama {
@@ -351,7 +516,12 @@ async fn bootstrap(app: AppHandle) -> Result<BootstrapStatus, String> {
             (client.ping(), api_style)
         })
         .await
-        .map_err(|error| format!("检测模型服务失败：{error}"))?;
+        .map_err(|error| {
+            format!(
+                "{}: {error}",
+                language.pick("检测模型服务失败", "Model service check failed")
+            )
+        })?;
 
         match ping {
             Ok(status) => checked_report(&config, status),
@@ -377,7 +547,12 @@ async fn bootstrap(app: AppHandle) -> Result<BootstrapStatus, String> {
     config.save(None).map_err(|error| error.to_string())?;
     model.model = config.model.model.clone();
 
-    let _ = register_hotkey(&app, &config.hotkey.enhance, config.hotkey.enabled);
+    let _ = register_hotkey(
+        &app,
+        &config.hotkey.enhance,
+        config.hotkey.enabled,
+        config.general.language,
+    );
     apply_autostart(&app, config.general.auto_start);
 
     Ok(BootstrapStatus {
@@ -392,6 +567,7 @@ async fn bootstrap(app: AppHandle) -> Result<BootstrapStatus, String> {
 
 #[tauri::command]
 async fn fetch_models(model: ModelConfig) -> Result<ModelReport, String> {
+    let language = current_language();
     let config = Config {
         model,
         ..Config::default()
@@ -414,7 +590,12 @@ async fn fetch_models(model: ModelConfig) -> Result<ModelReport, String> {
         (client.ping(), api_style)
     })
     .await
-    .map_err(|error| format!("检测模型服务失败：{error}"))?;
+    .map_err(|error| {
+        format!(
+            "{}: {error}",
+            language.pick("检测模型服务失败", "Model service check failed")
+        )
+    })?;
 
     Ok(match ping {
         Ok(status) => checked_report(&config, status),
@@ -433,8 +614,12 @@ async fn enhance_draft(
     let config = Config::load(None).map_err(|error| error.to_string())?;
     let mode = mode.unwrap_or(config.general.mode);
     let model = config.model.model.clone();
+    let language = config.general.language;
     let include_context = config.general.include_agent_context;
-    let cancel = app.state::<AppState>().generations.register(request_id)?;
+    let cancel = app
+        .state::<AppState>()
+        .generations
+        .register(request_id, language)?;
 
     let context = if include_context {
         tauri::async_runtime::spawn_blocking(move || {
@@ -452,19 +637,41 @@ async fn enhance_draft(
 
     let outcome = generation::enhance(&config, mode, &draft, context.as_deref(), cancel).await;
     app.state::<AppState>().generations.finish(request_id);
+    let background = window_is_hidden(&app);
 
     match outcome {
         Ok(candidates) => {
-            notify(
-                &app,
-                "agent-wrapper",
-                &format!("{model} 已生成 {} 个候选", candidates.len()),
-            );
+            if background {
+                notify(
+                    &app,
+                    "agent-wrapper",
+                    &match language {
+                        Language::Zh => {
+                            format!("{model} 已生成 {} 个候选，点击托盘查看", candidates.len())
+                        }
+                        Language::En => format!(
+                            "{model} generated {} candidates — click the tray icon to review",
+                            candidates.len()
+                        ),
+                    },
+                );
+            }
             Ok(candidates)
         }
-        Err(EnhanceError::Cancelled) => Err("已停止生成".to_string()),
+        Err(EnhanceError::Cancelled) => Err(language
+            .pick("已停止生成", "Generation stopped")
+            .to_string()),
         Err(EnhanceError::Failed(error)) => {
-            notify(&app, "agent-wrapper", &format!("生成失败：{error}"));
+            if background {
+                notify(
+                    &app,
+                    "agent-wrapper",
+                    &match language {
+                        Language::Zh => format!("生成失败：{error}"),
+                        Language::En => format!("Generation failed: {error}"),
+                    },
+                );
+            }
             Err(error)
         }
     }
@@ -476,13 +683,60 @@ fn cancel_enhance(app: AppHandle, request_id: u64) {
 }
 
 #[tauri::command]
-async fn inject_candidate(session_id: String, text: String) -> Result<(), String> {
+async fn inject_candidate(
+    session_id: String,
+    text: String,
+    expected_draft: Option<String>,
+    auto_nonce: Option<u64>,
+) -> Result<(), String> {
+    let language = current_language();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        integration::inject_candidate(&session_id, &text)
+        integration::inject_candidate_guarded(
+            &session_id,
+            &text,
+            expected_draft.as_deref(),
+            auto_nonce,
+        )
     })
     .await
-    .map_err(|error| format!("回填任务失败：{error}"))?;
+    .map_err(|error| {
+        format!(
+            "{}: {error}",
+            language.pick("回填任务失败", "Could not inject the candidate")
+        )
+    })?;
     result.map(|_| ())
+}
+
+#[tauri::command]
+fn frontend_ready() {
+    FRONTEND_READY.store(true, Ordering::Relaxed);
+}
+
+#[tauri::command]
+async fn session_draft(session_id: String) -> Result<SessionDraft, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let record = SessionRecord::load(&session_id).map_err(|error| error.to_string())?;
+        let status = record.status().map_err(|error| error.to_string())?;
+        Ok(SessionDraft {
+            draft: status.draft,
+            available: status.draft_available,
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn release_auto_enter(session_id: String, nonce: u64) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let record = SessionRecord::load(&session_id).map_err(|error| error.to_string())?;
+        record
+            .release_enter(nonce)
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -493,27 +747,54 @@ fn get_config() -> Result<Config, String> {
 #[tauri::command]
 fn save_config(app: AppHandle, config: Config) -> Result<Config, String> {
     config.validate().map_err(|error| error.to_string())?;
-    validate_hotkey(&config.hotkey.enhance)?;
+    validate_hotkey(&config.hotkey.enhance, config.general.language)?;
     config.ensure_dirs().map_err(|error| error.to_string())?;
 
     // Register before writing so an unavailable shortcut does not leave a
     // config that fails to bind on every launch.
     let previous = Config::load(None).ok();
-    if let Err(error) = register_hotkey(&app, &config.hotkey.enhance, config.hotkey.enabled) {
+    if let Err(error) = register_hotkey(
+        &app,
+        &config.hotkey.enhance,
+        config.hotkey.enabled,
+        config.general.language,
+    ) {
         if let Some(previous) = &previous {
-            let _ = register_hotkey(&app, &previous.hotkey.enhance, previous.hotkey.enabled);
+            let _ = register_hotkey(
+                &app,
+                &previous.hotkey.enhance,
+                previous.hotkey.enabled,
+                previous.general.language,
+            );
         }
         return Err(error);
     }
 
     if let Err(error) = config.save(None) {
         if let Some(previous) = &previous {
-            let _ = register_hotkey(&app, &previous.hotkey.enhance, previous.hotkey.enabled);
+            let _ = register_hotkey(
+                &app,
+                &previous.hotkey.enhance,
+                previous.hotkey.enabled,
+                previous.general.language,
+            );
         }
         return Err(error.to_string());
     }
 
     apply_autostart(&app, config.general.auto_start);
+
+    let language_changed = previous
+        .as_ref()
+        .is_none_or(|previous| previous.general.language != config.general.language);
+    if language_changed {
+        if let Some(tray) = app.tray_by_id(TRAY_ID) {
+            if let Ok(menu) = tray_menu(&app, config.general.language) {
+                let _ = tray.set_menu(Some(menu));
+            }
+        }
+    }
+
     Ok(config)
 }
 
@@ -531,7 +812,12 @@ fn set_hotkey_capture(app: AppHandle, active: bool) -> Result<(), String> {
         Ok(())
     } else {
         let config = Config::load(None).map_err(|error| error.to_string())?;
-        register_hotkey(&app, &config.hotkey.enhance, config.hotkey.enabled)
+        register_hotkey(
+            &app,
+            &config.hotkey.enhance,
+            config.hotkey.enabled,
+            config.general.language,
+        )
     }
 }
 
@@ -544,6 +830,7 @@ fn copy_to_clipboard(app: AppHandle, text: String) -> Result<(), String> {
 
 #[tauri::command]
 fn hide_main(app: AppHandle) {
+    WINDOW_HIDDEN.store(true, Ordering::Relaxed);
     // On macOS, hiding only the window leaves the app active with no visible
     // window, so the terminal does not regain keyboard focus. Hiding the whole
     // accessory app returns focus to the previous application.
@@ -561,6 +848,7 @@ fn hide_main(app: AppHandle) {
 
 #[tauri::command]
 fn open_data_dir() -> Result<(), String> {
+    let language = current_language();
     let dir = Config::data_dir().map_err(|error| error.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
 
@@ -583,10 +871,13 @@ fn open_data_dir() -> Result<(), String> {
         command
     };
 
-    command
-        .spawn()
-        .map(|_| ())
-        .map_err(|error| format!("打开 {} 失败：{error}", dir.display()))
+    command.spawn().map(|_| ()).map_err(|error| {
+        format!(
+            "{} {}: {error}",
+            language.pick("打开失败", "Could not open"),
+            dir.display()
+        )
+    })
 }
 
 fn main() {
@@ -608,10 +899,19 @@ fn main() {
         )
         .setup(|app| {
             app.manage(AppState::default());
+            write_heartbeat();
+            spawn_heartbeat();
+            spawn_auto_watcher(app.handle().clone());
             let config = Config::load(None).unwrap_or_default();
-            let _ = register_hotkey(app.handle(), &config.hotkey.enhance, config.hotkey.enabled);
-            setup_tray(app)?;
+            let _ = register_hotkey(
+                app.handle(),
+                &config.hotkey.enhance,
+                config.hotkey.enabled,
+                config.general.language,
+            );
+            setup_tray(app, config.general.language)?;
             if std::env::args().any(|argument| argument == "--hidden") {
+                WINDOW_HIDDEN.store(true, Ordering::Relaxed);
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.hide();
                 }
@@ -621,6 +921,7 @@ fn main() {
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
+                WINDOW_HIDDEN.store(true, Ordering::Relaxed);
                 let _ = window.hide();
             }
         })
@@ -635,7 +936,10 @@ fn main() {
             set_hotkey_capture,
             copy_to_clipboard,
             hide_main,
-            open_data_dir
+            open_data_dir,
+            frontend_ready,
+            session_draft,
+            release_auto_enter
         ])
         .run(tauri::generate_context!())
         .expect("error while running the agent-wrapper desktop app");
@@ -663,8 +967,8 @@ mod tests {
 
     #[test]
     fn validates_hotkey_syntax() {
-        validate_hotkey("CmdOrCtrl+Shift+Space").unwrap();
-        assert!(validate_hotkey("not a shortcut").is_err());
+        validate_hotkey("CmdOrCtrl+Shift+Space", Language::Zh).unwrap();
+        assert!(validate_hotkey("not a shortcut", Language::Zh).is_err());
     }
 
     #[test]
@@ -703,15 +1007,15 @@ mod tests {
     fn generation_cancel_before_start_is_remembered() {
         let registry = GenerationRegistry::default();
         registry.cancel(42);
-        assert!(registry.register(42).is_err());
+        assert!(registry.register(42, Language::Zh).is_err());
         registry.finish(42);
-        assert!(registry.register(43).is_ok());
+        assert!(registry.register(43, Language::Zh).is_ok());
     }
 
     #[test]
     fn generation_cancel_signals_the_active_request() {
         let registry = GenerationRegistry::default();
-        let mut receiver = registry.register(7).unwrap();
+        let mut receiver = registry.register(7, Language::Zh).unwrap();
         assert!(receiver.try_recv().is_err());
         registry.cancel(7);
         assert!(receiver.try_recv().is_ok());
