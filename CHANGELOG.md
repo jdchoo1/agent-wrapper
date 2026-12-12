@@ -23,3 +23,10 @@ First release of the new version line.
   bundles.
 - Bilingual project site with real before/after cases, guides and contribution
   entry points.
+
+### Changed
+
+- Redesigned the project site around a workbench layout: a split hero with a
+  live session mock, demo tape, signal path, before/after diff, case ledger,
+  guide index, quickstart, contribution queue and accordion FAQ. The case and
+  guide pages share the new article chrome and responsive navigation.

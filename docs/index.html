@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f8f1e4" />
+    <meta name="theme-color" content="#f5edde" />
     <title>agent-wrapper — Refine your prompt before you press Enter</title>
     <meta
       name="description"
@@ -12,7 +12,7 @@
     <link rel="canonical" href="https://jdchoo1.github.io/agent-wrapper/" />
     <link rel="icon" type="image/png" href="assets/logo.png" />
     <link rel="apple-touch-icon" href="assets/logo.png" />
-    <link rel="stylesheet" href="site.css?v=20261213" />
+    <link rel="stylesheet" href="site.css?v=20261214workbench" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="agent-wrapper" />
     <meta property="og:title" content="agent-wrapper — Refine your prompt before you press Enter" />
@@ -45,478 +45,389 @@
   >
     <a class="skip-link" href="#main"><span data-lang="en">Skip to content</span><span data-lang="zh">跳到正文</span></a>
 
-    <header class="nav">
-      <div class="shell nav-inner">
+    <header class="topbar nav">
+      <div class="shell topbar-inner">
         <a class="brand" href="index.html" aria-label="agent-wrapper home">
-          <img src="assets/logo.png" width="38" height="38" alt="agent-wrapper pixel owl logo" />
-          <span>
-            agent-wrapper
-            <small><span data-lang="en">prompt enhancer for terminal agents</span><span data-lang="zh">终端 Agent 提示词增强器</span></small>
+          <img src="assets/logo.png" width="36" height="36" alt="agent-wrapper pixel owl logo" />
+          <span class="brand-text">
+            <b>agent-wrapper</b>
+            <small><span data-lang="en">pre-send workbench</span><span data-lang="zh">发送前工作台</span></small>
           </span>
         </a>
 
         <nav class="nav-links" id="site-menu" aria-label="Primary">
-          <a href="#how"><span data-lang="en">How it works</span><span data-lang="zh">工作方式</span></a>
+          <a href="#how"><span data-lang="en">Workbench</span><span data-lang="zh">工作台</span></a>
           <a href="cases.html"><span data-lang="en">Cases</span><span data-lang="zh">案例</span></a>
           <a href="guides.html"><span data-lang="en">Guides</span><span data-lang="zh">专题</span></a>
           <a href="#contribute"><span data-lang="en">Contribute</span><span data-lang="zh">贡献</span></a>
           <a href="https://github.com/jdchoo1/agent-wrapper">GitHub ↗</a>
-          <a class="nav-cta" href="#install"><span data-lang="en">Install</span><span data-lang="zh">安装</span></a>
         </nav>
 
         <div class="nav-tools">
-          <span class="nav-hotkey" title="Global hotkey">⌘⇧P</span>
+          <span class="hotkey" title="Global hotkey"><span>⌘</span><span>⇧</span><span>P</span></span>
           <div class="lang-switch" role="group" aria-label="Language">
             <button type="button" data-lang-button="en" aria-pressed="true">EN</button>
             <button type="button" data-lang-button="zh" aria-pressed="false">中文</button>
           </div>
+          <a class="nav-install" href="#install"><span data-lang="en">Install</span><span data-lang="zh">安装</span></a>
           <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-menu">Menu</button>
         </div>
       </div>
     </header>
 
     <main id="main">
-      <section class="site-hero">
-        <div class="shell hero-main">
+      <section class="hero">
+        <div class="shell hero-grid">
           <div class="hero-copy">
-            <p class="hero-kicker"><span class="kicker-dot"></span><span data-lang="en">Local-first · no telemetry · Apache-2.0</span><span data-lang="zh">本地优先 · 无遥测 · Apache-2.0</span></p>
-            <h1 class="hero-title">
-              <span data-lang="en">Refine your prompt<br />before you press <span class="mark">Enter.</span></span>
-              <span data-lang="zh">按下 Enter 前，<br />先把草稿变成<span class="mark">好 Prompt。</span></span>
+            <p class="stamp"><span class="live-dot"></span><span data-lang="en">PRE-SEND WORKBENCH · v0.1.0</span><span data-lang="zh">发送前工作台 · v0.1.0</span></p>
+            <h1>
+              <span data-lang="en">Make the draft<br /><em>worth sending.</em></span>
+              <span data-lang="zh">让草稿<br /><em>值得发送。</em></span>
             </h1>
             <p class="hero-lede" data-lang="en">
-              agent-wrapper reads the draft in your terminal agent, turns it into 1–9 structured
-              LangGPT-style candidates, and fills the one you choose back into the input. It never
-              sends for you.
+              agent-wrapper reads the prompt line in your terminal, turns it into 1–9 structured
+              candidates, and returns the one you pick. You press Enter.
             </p>
             <p class="hero-lede" data-lang="zh">
-              agent-wrapper 读取终端 Agent 里的草稿，生成 1–9 条 LangGPT 结构化候选，再把你选中的
-              一条回填到输入框。它不会替你发送。
+              agent-wrapper 读取终端里的提示词草稿，生成 1–9 条结构化候选，再把你选中的那条放回输入框。
+              Enter 始终由你按下。
             </p>
 
             <div class="hero-actions">
-              <a class="btn btn-primary" href="#install">
-                <span data-lang="en">Install in 30 seconds</span><span data-lang="zh">30 秒安装</span>
+              <a class="btn btn-solid" href="#install">
+                <span data-lang="en">Install the workbench</span><span data-lang="zh">安装工作台</span>
                 <span aria-hidden="true">→</span>
               </a>
-              <a class="btn btn-ghost" href="cases.html">
-                <span data-lang="en">Read the cases</span><span data-lang="zh">阅读案例</span>
+              <a class="btn btn-line" href="cases.html">
+                <span data-lang="en">See a real before / after</span><span data-lang="zh">查看真实前后对比</span>
               </a>
             </div>
 
-            <a class="command-bar" href="#install" aria-label="Install agent-wrapper and run aw claude">
-              <span class="command-symbol">$</span>
+            <div class="hero-command">
+              <span class="cmd-symbol">$</span>
               <code>aw claude</code>
-              <span class="command-label"><span data-lang="en">start your agent through the wrapper</span><span data-lang="zh">通过 wrapper 启动你的 Agent</span></span>
-              <span class="command-keys"><span class="keycap">⌘</span><span class="keycap">⇧</span><span class="keycap">P</span></span>
-              <span class="command-cta"><span data-lang="en">Install</span><span data-lang="zh">安装</span> ↗</span>
-            </a>
-
-            <div class="hero-points">
-              <span><b>1–9</b> <span data-lang="en">candidates</span><span data-lang="zh">条候选</span></span>
-              <span><b>0</b> <span data-lang="en">auto-sends</span><span data-lang="zh">自动发送</span></span>
-              <span><b>100%</b> <span data-lang="en">local option</span><span data-lang="zh">可本地运行</span></span>
+              <span class="cmd-label"><span data-lang="en">then call the workbench</span><span data-lang="zh">然后唤起工作台</span></span>
+              <span class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>P</kbd></span>
             </div>
 
-            <div class="hero-tags">
-              <span class="tag-pill">Claude Code</span>
-              <span class="tag-pill">OpenCode</span>
-              <span class="tag-pill">pi</span>
-              <span class="tag-pill">Hermes</span>
-              <span class="tag-pill"><span data-lang="en">clipboard</span><span data-lang="zh">剪贴板</span></span>
-            </div>
+            <dl class="hero-stats">
+              <div><dt>1–9</dt><dd><span data-lang="en">candidates</span><span data-lang="zh">条候选</span></dd></div>
+              <div><dt>0</dt><dd><span data-lang="en">auto-sends</span><span data-lang="zh">自动发送</span></dd></div>
+              <div><dt>100%</dt><dd><span data-lang="en">local option</span><span data-lang="zh">可本地运行</span></dd></div>
+            </dl>
 
-            <div class="agent-strip">
-              <span class="agent-strip-label"><span data-lang="en">Works with</span><span data-lang="zh">适用于</span></span>
-              <span class="agent-mark">C</span><span class="agent-mark">O</span><span class="agent-mark">P</span><span class="agent-mark">H</span>
-              <span class="agent-strip-text"><span data-lang="en">terminal agents + any clipboard app</span><span data-lang="zh">终端 Agent + 任意剪贴板应用</span></span>
-            </div>
+            <p class="hero-roster"><span data-lang="en">Built for</span><span data-lang="zh">适用于</span> Claude Code · OpenCode · pi · Hermes · <span data-lang="en">clipboard</span><span data-lang="zh">剪贴板</span></p>
           </div>
 
-          <div class="hero-art">
-            <div class="hero-panel" aria-hidden="true"></div>
-
-            <figure class="hero-shot">
-              <div class="shot-chrome" aria-hidden="true">
-                <span class="shot-dots"><i></i><i></i><i></i></span>
-                <span class="shot-title">agent-wrapper · aw demo</span>
-                <span class="shot-badge"><span data-lang="en">Illustrative demo</span><span data-lang="zh">流程演示</span></span>
-              </div>
-              <div class="hero-media">
-                <img
-                  id="hero-demo"
-                  data-demo-gif
-                  data-gif-en="assets/demo.en.gif"
-                  data-gif-zh="assets/demo.zh-CN.gif"
-                  data-poster-en="assets/demo-poster.en.png"
-                  data-poster-zh="assets/demo-poster.zh-CN.png"
-                  data-alt-en="Demo: a rough draft typed in Claude Code via aw is enhanced into structured candidates in agent-wrapper, then the chosen candidate fills the terminal input without being sent."
-                  data-alt-zh="演示：在 aw 启动的 Claude Code 中输入草稿，agent-wrapper 生成结构化候选，选中的候选回填到终端输入框，不会自动发送。"
-                  src="assets/demo-poster.en.png"
-                  width="1200"
-                  height="720"
-                  alt="Demo: a rough draft typed in Claude Code via aw is enhanced into structured candidates in agent-wrapper, then the chosen candidate fills the terminal input without being sent."
-                />
-                <button class="hero-play" type="button" data-demo-play>
-                  <span class="play-icon" aria-hidden="true">▶</span>
-                  <span data-lang="en">Watch the 12s demo</span><span data-lang="zh">观看 12 秒演示</span>
-                </button>
-              </div>
-            </figure>
-
-            <div class="hero-float terminal-note" aria-hidden="true">
-              <div class="note-chrome"><span class="shot-dots"><i></i><i></i><i></i></span><span>Claude Code · aw</span></div>
-              <div class="note-body">
-                <div class="term-path">~/projects/agent-wrapper</div>
-                <div class="term-line"><span class="term-dollar">$</span> aw claude</div>
-                <div class="term-draft" data-lang="en"><span>›</span> Add rate limiting to the login endpoint…</div>
-                <div class="term-draft" data-lang="zh"><span>›</span> 给登录接口加个限流，别误伤正常用户…</div>
-              </div>
+          <div class="workbench" aria-label="Illustrative prompt workbench session">
+            <div class="wb-bar">
+              <span class="wb-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="wb-title">aw · session 01</span>
+              <span class="wb-state"><span class="live-dot"></span> LOCAL ONLY</span>
             </div>
+            <div class="wb-body">
+              <section class="wb-draft">
+                <header><span>DRAFT</span><span>01</span></header>
+                <p class="wb-path">~/projects/agent-wrapper</p>
+                <pre>› Add rate limiting to the login endpoint, don't hurt normal users, and add tests.</pre>
+                <div class="wb-draft-foot"><span class="status-dot"></span><span data-lang="en">waiting for review</span><span data-lang="zh">等待 review</span><span class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>P</kbd></span></div>
+              </section>
 
-            <div class="hero-float prompt-note" aria-hidden="true">
-              <div class="prompt-note-head"><span class="pill green"><span data-lang="en">Candidate 1</span><span data-lang="zh">候选 1</span></span><span class="prompt-note-label">LangGPT</span></div>
-              <pre class="mini-code" data-lang="en"><span class="h"># Role: QA &amp; Security Specialist</span>
-<span class="h">## Goal</span>
-- Login rate limiting with clear
-  error states and rollback.
-<span class="h">## Rules</span>
-- Use `{RATE_LIMIT_VALUE}`.</pre>
-              <pre class="mini-code" data-lang="zh"><span class="h"># Role: 质量保障与容错工程师</span>
-<span class="h">## Goal</span>
-- 登录限流：边界、错误与回滚。
-<span class="h">## Rules</span>
-- 阈值标记为 `待确认`。</pre>
-              <div class="prompt-note-foot"><span class="status-dot"></span><span data-lang="en">Not sent — review first</span><span data-lang="zh">未发送 · 先 review</span></div>
-            </div>
+              <div class="wb-rail" aria-hidden="true">
+                <span>ENHANCE</span>
+                <i></i>
+                <b>→</b>
+              </div>
 
-            <div class="hero-bubble">
-              <img src="assets/logo.png" width="22" height="22" alt="" />
-              <span data-lang="en">Refine before Enter!</span><span data-lang="zh">按 Enter 前先增强！</span>
-            </div>
-
-            <div class="hero-sticker" aria-hidden="true">
-              <span class="keycap">⌘</span><span class="keycap">⇧</span><span class="keycap">P</span>
+              <section class="wb-candidates">
+                <header><span>CANDIDATES</span><span>03</span></header>
+                <article class="wb-candidate is-selected">
+                  <span class="wb-num">01</span>
+                  <div><b><span data-lang="en">Rigorous</span><span data-lang="zh">严谨</span></b><p><span data-lang="en">Boundaries, failure paths, rollback.</span><span data-lang="zh">边界、失败路径与回滚。</span></p></div>
+                  <span class="wb-pick"><span data-lang="en">selected</span><span data-lang="zh">已选</span></span>
+                </article>
+                <article class="wb-candidate">
+                  <span class="wb-num">02</span>
+                  <div><b><span data-lang="en">Concise</span><span data-lang="zh">简报</span></b><p><span data-lang="en">Short brief, explicit output shape.</span><span data-lang="zh">简短说明，明确输出格式。</span></p></div>
+                  <span class="wb-pick">⌘2</span>
+                </article>
+                <article class="wb-candidate">
+                  <span class="wb-num">03</span>
+                  <div><b><span data-lang="en">Boundary-first</span><span data-lang="zh">边界优先</span></b><p><span data-lang="en">Acceptance checks and non-goals.</span><span data-lang="zh">验收条件与非目标。</span></p></div>
+                  <span class="wb-pick">⌘3</span>
+                </article>
+                <div class="wb-foot"><span class="status-dot"></span><span data-lang="en">NOT SENT — REVIEW FIRST</span><span data-lang="zh">未发送 · 先 review</span></div>
+              </section>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="section section-cases" id="cases">
-        <div class="shell">
-          <div class="section-head section-head-row reveal">
-            <div>
-              <p class="eyebrow"><span data-lang="en">Case gallery</span><span data-lang="zh">案例库</span></p>
-              <h2><span data-lang="en">From a rough sentence to a reviewable spec.</span><span data-lang="zh">从一句口语，到一份可验收的任务说明。</span></h2>
-              <p><span data-lang="en">Three real generations. Same draft, before and after — with the missing constraints made visible.</span><span data-lang="zh">三个真实生成案例。同一份草稿的前后对比，把缺失的约束变得可见。</span></p>
-            </div>
-            <a class="text-link" href="cases.html"><span data-lang="en">All cases</span><span data-lang="zh">全部案例</span> <span aria-hidden="true">→</span></a>
+      <section class="tape" aria-labelledby="demo-title">
+        <div class="shell tape-grid">
+          <div class="tape-copy">
+            <p class="marker"><span data-lang="en">DEMO TAPE / 12 SEC</span><span data-lang="zh">演示录像 / 12 秒</span></p>
+            <h2 id="demo-title"><span data-lang="en">The whole loop, on one screen.</span><span data-lang="zh">整个流程，一屏看完。</span></h2>
+            <p><span data-lang="en">A draft moves from the terminal into the workbench, then back as the candidate you choose. The terminal stays open.</span><span data-lang="zh">草稿从终端进入工作台，再以你选中的候选回到输入框。终端始终开着。</span></p>
+            <ol class="tape-notes">
+              <li><span>01</span><span data-lang="en">Type where you already work</span><span data-lang="zh">在原来的终端里输入</span></li>
+              <li><span>02</span><span data-lang="en">Enhance with one hotkey</span><span data-lang="zh">一个热键完成增强</span></li>
+              <li><span>03</span><span data-lang="en">Choose; nothing sends</span><span data-lang="zh">选择候选；不会发送</span></li>
+            </ol>
           </div>
+          <figure class="tape-frame">
+            <div class="tape-bar" aria-hidden="true">
+              <span class="wb-dots"><i></i><i></i><i></i></span>
+              <span>agent-wrapper · aw</span>
+              <span>REC 00:12</span>
+            </div>
+            <div class="tape-media">
+              <img
+                id="hero-demo"
+                data-demo-gif
+                data-gif-en="assets/demo.en.gif"
+                data-gif-zh="assets/demo.zh-CN.gif"
+                data-poster-en="assets/demo-poster.en.png"
+                data-poster-zh="assets/demo-poster.zh-CN.png"
+                data-alt-en="Demo: a rough draft typed in Claude Code via aw is enhanced into structured candidates in agent-wrapper, then the chosen candidate fills the terminal input without being sent."
+                data-alt-zh="演示：在 aw 启动的 Claude Code 中输入草稿，agent-wrapper 生成结构化候选，选中的候选回填到终端输入框，不会自动发送。"
+                src="assets/demo-poster.en.png"
+                width="1200"
+                height="720"
+                alt="Demo: a rough draft typed in Claude Code via aw is enhanced into structured candidates in agent-wrapper, then the chosen candidate fills the terminal input without being sent."
+              />
+              <button class="tape-play" type="button" data-demo-play>
+                <span class="play-mark" aria-hidden="true">▶</span>
+                <span data-lang="en">Play the 12-second loop</span><span data-lang="zh">播放 12 秒演示</span>
+              </button>
+            </div>
+            <figcaption><span data-lang="en">Real UI. No auto-send.</span><span data-lang="zh">真实界面，不自动发送。</span></figcaption>
+          </figure>
+        </div>
+      </section>
 
-          <div class="case-tiles">
-            <a class="case-tile reveal" href="cases.html#dev">
-              <div class="tile-visual dev">
-                <span class="tile-badge"><span data-lang="en">Development</span><span data-lang="zh">开发</span></span>
-                <pre class="mini-code"><span class="h"># Role: QA &amp; Security Specialist</span>
+      <section class="signal" id="how">
+        <div class="shell">
+          <header class="section-intro">
+            <p class="marker"><span data-lang="en">SIGNAL PATH / 03</span><span data-lang="zh">信号路径 / 03</span></p>
+            <h2><span data-lang="en">Draft in. Review out. The send stays yours.</span><span data-lang="zh">输入草稿，输出候选，发送权仍归你。</span></h2>
+            <p><span data-lang="en">No second chat window, no copy-paste loop, no Enter hijack.</span><span data-lang="zh">不需要第二个聊天窗口，不需要反复复制粘贴，也不会劫持 Enter。</span></p>
+          </header>
+
+          <div class="signal-grid">
+            <article class="signal-step">
+              <span class="step-index">01</span>
+              <h3><span data-lang="en">Draft where you work</span><span data-lang="zh">在原来的终端里写草稿</span></h3>
+              <p><span data-lang="en">Launch your agent with <code>aw</code>. The wrapper mirrors the current input line locally.</span><span data-lang="zh">通过 <code>aw</code> 启动 Agent。wrapper 只在本地镜像当前输入行。</span></p>
+              <pre class="signal-code">$ aw claude
+› add rate limiting...</pre>
+            </article>
+            <div class="signal-arrow" aria-hidden="true">→</div>
+            <article class="signal-step">
+              <span class="step-index">02</span>
+              <h3><span data-lang="en">Call the workbench</span><span data-lang="zh">唤起工作台</span></h3>
+              <p><span data-lang="en">Press the global hotkey. The app reads the draft and, if enabled, recent session and project context.</span><span data-lang="zh">按下全局热键。App 读取草稿，并在开启时附带最近会话与项目上下文。</span></p>
+              <pre class="signal-code">⌘ ⇧ P
+candidates: 1–9</pre>
+            </article>
+            <div class="signal-arrow" aria-hidden="true">→</div>
+            <article class="signal-step">
+              <span class="step-index">03</span>
+              <h3><span data-lang="en">Choose the candidate</span><span data-lang="zh">选择候选</span></h3>
+              <p><span data-lang="en">Compare variants, then fill one back into the input or clipboard. Nothing sends.</span><span data-lang="zh">比较不同变体，再把其中一条回填到输入框或剪贴板。不会自动发送。</span></p>
+              <pre class="signal-code">candidate 01 → input
+status: not sent</pre>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="diff" id="diff">
+        <div class="shell">
+          <header class="section-intro section-intro-row">
+            <div>
+              <p class="marker"><span data-lang="en">BEFORE / AFTER</span><span data-lang="zh">前 / 后</span></p>
+              <h2><span data-lang="en">One sentence becomes a reviewable brief.</span><span data-lang="zh">一句草稿，变成可验收的任务说明。</span></h2>
+              <p><span data-lang="en">The candidate keeps the intent, makes the missing constraints visible, and leaves unknowns as placeholders.</span><span data-lang="zh">候选保留原意，把缺失的约束变得可见，并让未知项继续以占位符存在。</span></p>
+            </div>
+            <a class="text-link" href="cases.html"><span data-lang="en">Open all three cases</span><span data-lang="zh">查看全部三个案例</span> <span aria-hidden="true">→</span></a>
+          </header>
+
+          <div class="diff-grid">
+            <div class="diff-pane diff-draft">
+              <div class="diff-head"><span><span data-lang="en">ROUGH DRAFT</span><span data-lang="zh">原始草稿</span></span><span>input</span></div>
+              <div class="diff-lines">
+                <span>01</span>
+                <p data-lang="en">Add rate limiting to the login endpoint,</p>
+                <p data-lang="zh">给登录接口加个限流，</p>
+              </div>
+              <div class="diff-lines">
+                <span>02</span>
+                <p data-lang="en">don't hurt normal users, and add tests.</p>
+                <p data-lang="zh">别误伤正常用户，顺便补测试。</p>
+              </div>
+              <ul class="diff-notes">
+                <li><span data-lang="en">No boundary</span><span data-lang="zh">没有边界</span></li>
+                <li><span data-lang="en">No failure path</span><span data-lang="zh">没有失败路径</span></li>
+                <li><span data-lang="en">No rollback</span><span data-lang="zh">没有回滚</span></li>
+              </ul>
+            </div>
+
+            <div class="diff-spine" aria-hidden="true"><span>aw</span><i>→</i></div>
+
+            <div class="diff-pane diff-candidate">
+              <div class="diff-head"><span><span data-lang="en">CANDIDATE / 01</span><span data-lang="zh">候选 / 01</span></span><span>LangGPT</span></div>
+              <pre class="diff-code"><span class="h"># Role: QA &amp; Security Specialist</span>
 <span class="h">## Goal</span>
 - Login rate limiting with explicit
-  error states, boundaries and rollback.
+  boundaries, error states and rollback.
 <span class="h">## Rules</span>
-- Do not invent limits; use
-  `{RATE_LIMIT_VALUE}`.</pre>
-              </div>
-              <div class="tile-body">
-                <h3><span data-lang="en">Rate limiting the login endpoint</span><span data-lang="zh">给登录接口加限流</span></h3>
+- Use `{RATE_LIMIT_VALUE}`; do not invent limits.
+<span class="h">## Output</span>
+- Tests for burst, reset and failure paths.</pre>
+              <div class="diff-foot"><span class="status-dot"></span><span data-lang="en">Not sent. Review first.</span><span data-lang="zh">未发送，先 review。</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cases" id="cases">
+        <div class="shell">
+          <header class="section-intro section-intro-row">
+            <div>
+              <p class="marker"><span data-lang="en">CASE LEDGER / 03</span><span data-lang="zh">案例账本 / 03</span></p>
+              <h2><span data-lang="en">Three drafts. Three different kinds of missing detail.</span><span data-lang="zh">三份草稿，三种不同的缺失。</span></h2>
+              <p><span data-lang="en">Each row is a real generation. The full prompt and the human review are on the case page.</span><span data-lang="zh">每一行都是一次真实生成。完整 Prompt 与人工复核在案例页。</span></p>
+            </div>
+            <a class="text-link" href="cases.html"><span data-lang="en">Read all cases</span><span data-lang="zh">阅读全部案例</span> <span aria-hidden="true">→</span></a>
+          </header>
+
+          <div class="case-ledger">
+            <a class="case-row" href="cases.html#dev">
+              <span class="case-index">01</span>
+              <span class="case-type"><span data-lang="en">Development</span><span data-lang="zh">开发</span></span>
+              <div class="case-main">
+                <h3><span data-lang="en">Rate limiting a login endpoint</span><span data-lang="zh">给登录接口加限流</span></h3>
                 <p><span data-lang="en">A one-line request becomes boundaries, failure paths, tests and a rollback plan.</span><span data-lang="zh">一句话需求，变成边界、失败路径、测试与回滚方案。</span></p>
-                <span class="tile-arrow"><span data-lang="en">Read case</span><span data-lang="zh">阅读案例</span> →</span>
               </div>
+              <span class="case-tags">boundaries · rollback · tests</span>
+              <span class="case-go" aria-hidden="true">↗</span>
             </a>
 
-            <a class="case-tile reveal" href="cases.html#image">
-              <div class="tile-visual image">
-                <span class="tile-badge"><span data-lang="en">E-commerce image</span><span data-lang="zh">电商出图</span></span>
-                <svg class="coffee-art" viewBox="0 0 140 120" fill="none" aria-hidden="true">
-                  <rect x="34" y="34" width="54" height="58" rx="10" fill="rgba(255,250,242,.72)" stroke="currentColor" stroke-width="2.5" />
-                  <rect x="43" y="24" width="36" height="12" rx="5" fill="rgba(255,250,242,.72)" stroke="currentColor" stroke-width="2.5" />
-                  <path d="M88 50h9a13 13 0 0 1 0 26h-9" stroke="currentColor" stroke-width="2.5" />
-                  <rect x="44" y="60" width="34" height="18" rx="5" fill="rgba(255,250,242,.9)" stroke="currentColor" stroke-width="2.5" />
-                  <path d="M53 17c-4-6 4-8 0-14M65 17c-4-6 4-8 0-14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
-                </svg>
-                <div class="visual-tags"><span>subject</span><span>softbox</span><span>1:1</span><span>negatives</span></div>
-              </div>
-              <div class="tile-body">
+            <a class="case-row" href="cases.html#image">
+              <span class="case-index">02</span>
+              <span class="case-type"><span data-lang="en">E-commerce image</span><span data-lang="zh">电商出图</span></span>
+              <div class="case-main">
                 <h3><span data-lang="en">A coffee machine hero image</span><span data-lang="zh">咖啡机主图</span></h3>
                 <p><span data-lang="en">“Premium” becomes composition, light, material, ratio and a negative prompt.</span><span data-lang="zh">把“高级”翻译成构图、光线、材质、比例与负面词。</span></p>
-                <span class="tile-arrow"><span data-lang="en">Read case</span><span data-lang="zh">阅读案例</span> →</span>
               </div>
+              <span class="case-tags">subject · light · negatives</span>
+              <span class="case-go" aria-hidden="true">↗</span>
             </a>
 
-            <a class="case-tile reveal" href="cases.html#general">
-              <div class="tile-visual general">
-                <span class="tile-badge"><span data-lang="en">General writing</span><span data-lang="zh">通用写作</span></span>
-                <div class="report-art" aria-hidden="true">
-                  <div class="report-title"></div>
-                  <div class="report-row"><span></span><b style="width: 72%"></b></div>
-                  <div class="report-row"><span></span><b style="width: 54%"></b></div>
-                  <div class="report-row"><span></span><b style="width: 63%"></b></div>
-                  <div class="report-foot"></div>
-                </div>
-              </div>
-              <div class="tile-body">
+            <a class="case-row" href="cases.html#general">
+              <span class="case-index">03</span>
+              <span class="case-type"><span data-lang="en">General writing</span><span data-lang="zh">通用写作</span></span>
+              <div class="case-main">
                 <h3><span data-lang="en">A weekly status update</span><span data-lang="zh">一份团队周报</span></h3>
                 <p><span data-lang="en">Structure launches and risks without inventing projects, metrics or owners.</span><span data-lang="zh">结构化上线与风险，不编造项目、指标或负责人。</span></p>
-                <span class="tile-arrow"><span data-lang="en">Read case</span><span data-lang="zh">阅读案例</span> →</span>
               </div>
+              <span class="case-tags">structure · risks · owners</span>
+              <span class="case-go" aria-hidden="true">↗</span>
             </a>
           </div>
         </div>
       </section>
 
-      <section class="section section-flow" id="how">
+      <section class="guides" id="guides">
         <div class="shell">
-          <div class="section-head section-head-row reveal">
+          <header class="section-intro section-intro-row">
             <div>
-              <p class="eyebrow"><span data-lang="en">The 10-second flow</span><span data-lang="zh">10 秒完成一次增强</span></p>
-              <h2><span data-lang="en">Stay in the terminal. Keep the final say.</span><span data-lang="zh">留在终端，最终决定权仍在你手里。</span></h2>
-              <p><span data-lang="en">No second chat window. No copy-paste gymnastics. No Enter hijacking.</span><span data-lang="zh">不需要第二个聊天窗口，不需要反复复制粘贴，也不会劫持 Enter。</span></p>
+              <p class="marker"><span data-lang="en">FIELD NOTES / 06</span><span data-lang="zh">方法笔记 / 06</span></p>
+              <h2><span data-lang="en">Short guides for the gap between intent and execution.</span><span data-lang="zh">六篇短文，补上“想做”和“做成”之间的缺口。</span></h2>
+              <p><span data-lang="en">Prompt gaps, code acceptance, image prompts, model comparison, local-model reliability, and a full walkthrough.</span><span data-lang="zh">覆盖口语化 Prompt 的缺失项、代码验收、出图模板、模型对比、本地模型可靠性与完整走查。</span></p>
             </div>
-            <a class="text-link" href="guides.html"><span data-lang="en">Read the guides</span><span data-lang="zh">阅读专题</span> <span aria-hidden="true">→</span></a>
-          </div>
+            <a class="text-link" href="guides.html"><span data-lang="en">Open the index</span><span data-lang="zh">打开专题索引</span> <span aria-hidden="true">→</span></a>
+          </header>
 
-          <div class="flow-wrap">
-            <div class="flow-card reveal">
-              <div class="flow-item">
-                <span class="flow-num">01</span>
-                <div>
-                  <h3><span data-lang="en">Type the draft where you work</span><span data-lang="zh">在原来的终端里输入草稿</span></h3>
-                  <p><span data-lang="en">Launch your agent through <code>aw</code>. The wrapper mirrors the current input line locally.</span><span data-lang="zh">通过 <code>aw</code> 启动 Agent。wrapper 只在本地镜像当前输入行。</span></p>
-                  <span class="flow-bar" style="width: 100%"></span>
-                </div>
-              </div>
-              <div class="flow-item">
-                <span class="flow-num">02</span>
-                <div>
-                  <h3><span data-lang="en">Press the hotkey</span><span data-lang="zh">按下全局热键</span></h3>
-                  <p><span data-lang="en">The app reads the draft and, if enabled, recent session and project context.</span><span data-lang="zh">App 读取草稿，并在开启时附带最近会话与项目上下文。</span></p>
-                  <span class="flow-bar" style="width: 82%"></span>
-                </div>
-              </div>
-              <div class="flow-item">
-                <span class="flow-num">03</span>
-                <div>
-                  <h3><span data-lang="en">Compare 1–9 candidates</span><span data-lang="zh">比较 1–9 条候选</span></h3>
-                  <p><span data-lang="en">Rigorous, concise and boundary-first variants. Nothing is sent automatically.</span><span data-lang="zh">严谨、简报与边界验收等不同变体。不会自动发送。</span></p>
-                  <span class="flow-bar" style="width: 64%"></span>
-                </div>
-              </div>
-              <div class="flow-item">
-                <span class="flow-num">04</span>
-                <div>
-                  <h3><span data-lang="en">Choose, review, press Enter</span><span data-lang="zh">选择、检查、按 Enter</span></h3>
-                  <p><span data-lang="en">The candidate fills the input or clipboard. You keep the final send.</span><span data-lang="zh">候选回填到输入框或剪贴板。最后发送仍由你完成。</span></p>
-                  <span class="flow-bar" style="width: 46%"></span>
-                </div>
-              </div>
-            </div>
-
-            <aside class="flow-aside reveal">
-              <div class="flow-aside-head">
-                <span class="pill amber">Before → After</span>
-                <span class="flow-aside-note" data-lang="en">1 sentence → 1 reviewable spec</span>
-                <span class="flow-aside-note" data-lang="zh">1 句话 → 1 份可验收说明</span>
-              </div>
-              <div class="before-card">
-                <span class="card-label"><span data-lang="en">Rough draft</span><span data-lang="zh">原始草稿</span></span>
-                <p data-lang="en">“Add rate limiting to the login endpoint, don't hurt normal users, and add tests.”</p>
-                <p data-lang="zh">“给登录接口加个限流，别误伤正常用户，顺便补测试。”</p>
-              </div>
-              <div class="flow-arrow" aria-hidden="true">↓</div>
-              <div class="after-card">
-                <span class="card-label light"><span data-lang="en">Generated candidate</span><span data-lang="zh">生成的候选</span></span>
-                <pre data-lang="en"># Role: QA &amp; Security Specialist
-## Goal
-- Explicit error states, boundaries, rollback.
-## Rules
-- Use {RATE_LIMIT_VALUE}; do not invent limits.</pre>
-                <pre data-lang="zh"># Role: 质量保障与容错工程师
-## Goal
-- 边界、错误处理与回滚方案。
-## Rules
-- 阈值使用占位符，不得强行假设。</pre>
-              </div>
-              <div class="flow-aside-foot">
-                <span class="status-dot"></span>
-                <span data-lang="en">Not sent. Review first.</span><span data-lang="zh">未发送，先 review。</span>
-              </div>
-            </aside>
-          </div>
-        </div>
-      </section>
-
-      <section class="section section-guides" id="guides">
-        <div class="shell">
-          <div class="section-head section-head-row reveal">
-            <div>
-              <p class="eyebrow"><span data-lang="en">Prompt craft</span><span data-lang="zh">Prompt 方法</span></p>
-              <h2><span data-lang="en">Six guides for the gap between intent and execution.</span><span data-lang="zh">六篇专题，补上“想做”和“做成”之间的缺口。</span></h2>
-              <p><span data-lang="en">Short, practical notes on prompt gaps, code acceptance, image prompts, model comparison, local-model reliability, and a real case.</span><span data-lang="zh">覆盖口语化 Prompt 的缺失项、代码验收、出图模板、模型对比、本地模型可靠性与真实案例。</span></p>
-            </div>
-            <a class="text-link" href="guides.html"><span data-lang="en">All guides</span><span data-lang="zh">全部专题</span> <span aria-hidden="true">→</span></a>
-          </div>
-
-          <div class="guide-tiles">
-            <a class="guide-tile reveal" href="guides.html#prompt-gaps">
-              <span class="guide-num">01</span>
-              <span class="guide-tag">Fundamentals</span>
-              <h3><span data-lang="en">What colloquial prompts leave out</span><span data-lang="zh">口语化 Prompt 的常见缺失项</span></h3>
-              <p><span data-lang="en">Goal, constraints, context, acceptance, non-goals, output shape.</span><span data-lang="zh">目标、约束、上下文、验收标准、非目标与输出格式。</span></p>
-              <span class="guide-arrow">→</span>
+          <div class="guide-index">
+            <a class="guide-row" href="guides.html#prompt-gaps">
+              <span class="guide-index-num">01</span>
+              <div><h3><span data-lang="en">What colloquial prompts leave out</span><span data-lang="zh">口语化 Prompt 的常见缺失项</span></h3><p><span data-lang="en">Goal, constraints, context, acceptance, non-goals, output shape.</span><span data-lang="zh">目标、约束、上下文、验收标准、非目标与输出格式。</span></p></div>
+              <span class="guide-index-tag">Fundamentals</span>
+              <span class="guide-index-go" aria-hidden="true">→</span>
             </a>
-            <a class="guide-tile reveal" href="guides.html#code-acceptance">
-              <span class="guide-num">02</span>
-              <span class="guide-tag">Verification</span>
-              <h3><span data-lang="en">A code-task acceptance checklist</span><span data-lang="zh">代码任务验收清单</span></h3>
-              <p><span data-lang="en">The checks to add before asking an agent to implement.</span><span data-lang="zh">在让 Agent 动手前，先补上这些验收条件。</span></p>
-              <span class="guide-arrow">→</span>
+            <a class="guide-row" href="guides.html#code-acceptance">
+              <span class="guide-index-num">02</span>
+              <div><h3><span data-lang="en">A code-task acceptance checklist</span><span data-lang="zh">代码任务验收清单</span></h3><p><span data-lang="en">The checks to add before asking an agent to implement.</span><span data-lang="zh">在让 Agent 动手前，先补上这些验收条件。</span></p></div>
+              <span class="guide-index-tag">Verification</span>
+              <span class="guide-index-go" aria-hidden="true">→</span>
             </a>
-            <a class="guide-tile reveal" href="guides.html#image-prompts">
-              <span class="guide-num">03</span>
-              <span class="guide-tag">Image</span>
-              <h3><span data-lang="en">E-commerce image prompt template</span><span data-lang="zh">电商出图 Prompt 模板</span></h3>
-              <p><span data-lang="en">Subject, composition, lighting, materials, text and negatives.</span><span data-lang="zh">主体、构图、光线、材质、文字与负面词。</span></p>
-              <span class="guide-arrow">→</span>
+            <a class="guide-row" href="guides.html#image-prompts">
+              <span class="guide-index-num">03</span>
+              <div><h3><span data-lang="en">E-commerce image prompt template</span><span data-lang="zh">电商出图 Prompt 模板</span></h3><p><span data-lang="en">Subject, composition, lighting, materials, text and negatives.</span><span data-lang="zh">主体、构图、光线、材质、文字与负面词。</span></p></div>
+              <span class="guide-index-tag">Image</span>
+              <span class="guide-index-go" aria-hidden="true">→</span>
             </a>
-            <a class="guide-tile reveal" href="guides.html#model-comparison">
-              <span class="guide-num">04</span>
-              <span class="guide-tag">Evaluation</span>
-              <h3><span data-lang="en">3B vs 7B vs 9B, fairly</span><span data-lang="zh">3B、7B、9B 如何公平对比</span></h3>
-              <p><span data-lang="en">A reproducible protocol and scorecard, not a single anecdote.</span><span data-lang="zh">可复现的实验协议与评分表，而不是一次性的感觉。</span></p>
-              <span class="guide-arrow">→</span>
+            <a class="guide-row" href="guides.html#model-comparison">
+              <span class="guide-index-num">04</span>
+              <div><h3><span data-lang="en">3B vs 7B vs 9B, fairly</span><span data-lang="zh">3B、7B、9B 如何公平对比</span></h3><p><span data-lang="en">A reproducible protocol and scorecard, not a single anecdote.</span><span data-lang="zh">可复现的实验协议与评分表，而不是一次性的感觉。</span></p></div>
+              <span class="guide-index-tag">Evaluation</span>
+              <span class="guide-index-go" aria-hidden="true">→</span>
             </a>
-            <a class="guide-tile reveal" href="guides.html#local-models">
-              <span class="guide-num">05</span>
-              <span class="guide-tag">Reliability</span>
-              <h3><span data-lang="en">Keep local models from inventing</span><span data-lang="zh">让本地模型不擅自补信息</span></h3>
-              <p><span data-lang="en">Meta-prompt rules, separation and a verification pass.</span><span data-lang="zh">元提示词约束、草稿与上下文分离，以及人工验证。</span></p>
-              <span class="guide-arrow">→</span>
+            <a class="guide-row" href="guides.html#local-models">
+              <span class="guide-index-num">05</span>
+              <div><h3><span data-lang="en">Keep local models from inventing</span><span data-lang="zh">让本地模型不擅自补信息</span></h3><p><span data-lang="en">Meta-prompt rules, separation and a verification pass.</span><span data-lang="zh">元提示词约束、草稿与上下文分离，以及人工验证。</span></p></div>
+              <span class="guide-index-tag">Reliability</span>
+              <span class="guide-index-go" aria-hidden="true">→</span>
             </a>
-            <a class="guide-tile reveal" href="guides.html#real-case">
-              <span class="guide-num">06</span>
-              <span class="guide-tag">Case study</span>
-              <h3><span data-lang="en">Vague request → deliverable</span><span data-lang="zh">从模糊需求到最终交付</span></h3>
-              <p><span data-lang="en">A full walkthrough using aw, the app and a review pass.</span><span data-lang="zh">一次完整走查：aw、App 与人工验收。</span></p>
-              <span class="guide-arrow">→</span>
+            <a class="guide-row" href="guides.html#real-case">
+              <span class="guide-index-num">06</span>
+              <div><h3><span data-lang="en">Vague request → deliverable</span><span data-lang="zh">从模糊需求到最终交付</span></h3><p><span data-lang="en">A full walkthrough using aw, the app and a review pass.</span><span data-lang="zh">一次完整走查：aw、App 与人工验收。</span></p></div>
+              <span class="guide-index-tag">Case study</span>
+              <span class="guide-index-go" aria-hidden="true">→</span>
             </a>
           </div>
         </div>
       </section>
 
-      <section class="section section-contribute" id="contribute">
-        <div class="shell">
-          <div class="contribute-band reveal">
-            <div class="contribute-copy">
-              <p class="eyebrow"><span data-lang="en">Build it with us</span><span data-lang="zh">一起把它做得更好</span></p>
-              <h2><span data-lang="en">A small, useful contribution is enough to start.</span><span data-lang="zh">一个小的、有用的贡献，就足够作为开始。</span></h2>
-              <p><span data-lang="en">Templates, provider recipes, docs, translations, tests and real-agent reports all move the project forward. Starter tasks are scoped so you can finish one in an afternoon.</span><span data-lang="zh">模板、Provider 配置、文档、翻译、测试和真实 Agent 报告都能推动项目。入门任务范围明确，一个下午就能完成。</span></p>
-              <ul class="task-chips">
-                <li><span data-lang="en">Industry prompt template</span><span data-lang="zh">行业 Prompt 模板</span></li>
-                <li><span data-lang="en">Ollama / LM Studio</span><span data-lang="zh">Ollama / LM Studio</span></li>
-                <li><span data-lang="en">Shortcut fix</span><span data-lang="zh">快捷键修复</span></li>
-                <li><span data-lang="en">Demo</span><span data-lang="zh">Demo</span></li>
-                <li><span data-lang="en">README translation</span><span data-lang="zh">README 翻译</span></li>
-                <li><span data-lang="en">Tests</span><span data-lang="zh">测试</span></li>
-              </ul>
-              <div class="contribute-actions">
-                <a class="btn btn-dark" href="https://github.com/jdchoo1/agent-wrapper/blob/dev/CONTRIBUTING.md"><span data-lang="en">Contributing guide</span><span data-lang="zh">贡献指南</span></a>
-                <a class="btn btn-ghost" href="https://github.com/jdchoo1/agent-wrapper/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22"><span data-lang="en">Good first issues</span><span data-lang="zh">入门任务</span> ↗</a>
-              </div>
-            </div>
-
-            <div class="loop-card">
-              <div class="loop-card-head">
-                <span class="pill green"><span data-lang="en">Starter task</span><span data-lang="zh">入门任务</span></span>
-                <span class="loop-issue">#19</span>
-              </div>
-              <a class="issue-mini" href="https://github.com/jdchoo1/agent-wrapper/issues/19">
-                <div class="issue-mini-top"><span class="issue-dot"></span><span>jdchoo1/agent-wrapper</span><span class="issue-state"><span data-lang="en">open</span><span data-lang="zh">开放</span></span></div>
-                <h3>Add an industry prompt template</h3>
-                <div class="issue-labels"><span>good first issue</span><span>enhancement</span></div>
-                <p><span data-lang="en">Pick a domain, add a LangGPT-style template and one worked example.</span><span data-lang="zh">选择一个行业，补一份 LangGPT 风格模板与一个示例。</span></p>
-                <span class="issue-cta"><span data-lang="en">Claim this task</span><span data-lang="zh">领取这个任务</span> →</span>
-              </a>
-              <ol class="loop-steps">
-                <li><span data-lang="en">Pick a starter task</span><span data-lang="zh">选择入门任务</span></li>
-                <li><span data-lang="en">Open a focused PR</span><span data-lang="zh">提交聚焦的 PR</span></li>
-                <li><span data-lang="en">Get merged, thanked and credited</span><span data-lang="zh">合并、致谢并列入贡献者</span></li>
-              </ol>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="section section-install" id="install">
-        <div class="shell">
-          <div class="section-head section-head-row reveal">
-            <div>
-              <p class="eyebrow"><span data-lang="en">Install</span><span data-lang="zh">安装</span></p>
-              <h2><span data-lang="en">Two pieces. No account.</span><span data-lang="zh">两个组件，不需要账号。</span></h2>
-              <p><span data-lang="en">Install the desktop app, then the optional <code>aw</code> wrapper for terminal integration. Clipboard mode works without it.</span><span data-lang="zh">先装桌面 App；需要终端集成时再装可选的 <code>aw</code>。只用剪贴板模式可以不装 wrapper。</span></p>
-            </div>
-            <a class="text-link" href="https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/USAGE.md"><span data-lang="en">Full usage guide</span><span data-lang="zh">完整使用文档</span> <span aria-hidden="true">↗</span></a>
+      <section class="quickstart" id="install">
+        <div class="shell quickstart-grid">
+          <div class="quickstart-copy">
+            <p class="marker"><span data-lang="en">QUICKSTART / TWO PIECES</span><span data-lang="zh">快速开始 / 两个组件</span></p>
+            <h2><span data-lang="en">Install the app. Add the wrapper when you want terminal sync.</span><span data-lang="zh">先装 App；需要终端同步时再加 wrapper。</span></h2>
+            <p><span data-lang="en">The desktop app is the workbench. The optional <code>aw</code> wrapper connects it to the prompt line you already use.</span><span data-lang="zh">桌面 App 是工作台。可选的 <code>aw</code> wrapper 把它连接到你已经在用的终端输入行。</span></p>
+            <ul class="quick-list">
+              <li><span data-lang="en">Rust 1.82+, Node 24, pnpm 12.18+</span><span data-lang="zh">Rust 1.82+、Node 24、pnpm 12.18+</span></li>
+              <li><span data-lang="en">Ollama locally, or any OpenAI-compatible provider</span><span data-lang="zh">本地 Ollama，或任意 OpenAI-compatible Provider</span></li>
+              <li><span data-lang="en">macOS, Linux and Windows</span><span data-lang="zh">支持 macOS、Linux 与 Windows</span></li>
+              <li><span data-lang="en">No account, no analytics, no background upload</span><span data-lang="zh">无账号、无分析埋点、无后台上传</span></li>
+            </ul>
+            <div class="quick-note"><span class="status-dot"></span><span data-lang="en">macOS builds are unsigned. Open via Privacy &amp; Security if Gatekeeper blocks the first launch.</span><span data-lang="zh">macOS 版本未签名。若 Gatekeeper 拦截，请在“隐私与安全性”中允许打开。</span></div>
+            <div class="quick-badges"><span class="pill">Apache-2.0</span><span class="pill">Rust + Tauri</span><span class="pill">Local-first</span></div>
           </div>
 
-          <div class="install-wrap">
-            <div class="install-copy reveal">
-              <h3><span data-lang="en">A small local stack</span><span data-lang="zh">一套轻量的本地组合</span></h3>
-              <ul class="check-list">
-                <li><span data-lang="en">Rust 1.82+, Node 24, pnpm 12.18+</span><span data-lang="zh">Rust 1.82+、Node 24、pnpm 12.18+</span></li>
-                <li><span data-lang="en">Ollama locally, or any OpenAI-compatible provider</span><span data-lang="zh">本地 Ollama，或任意 OpenAI-compatible Provider</span></li>
-                <li><span data-lang="en">macOS, Linux and Windows</span><span data-lang="zh">支持 macOS、Linux 与 Windows</span></li>
-                <li><span data-lang="en">No account, no analytics, no background upload</span><span data-lang="zh">无账号、无分析埋点、无后台上传</span></li>
-              </ul>
-              <div class="install-note">
-                <span class="status-dot"></span>
-                <span data-lang="en">macOS builds are unsigned. Open via Privacy &amp; Security if Gatekeeper blocks the first launch.</span><span data-lang="zh">macOS 版本未签名。若 Gatekeeper 拦截，请在“隐私与安全性”中允许打开。</span>
-              </div>
-              <div class="install-badges">
-                <span class="pill">Apache-2.0</span>
-                <span class="pill">Rust + Tauri</span>
-                <span class="pill">Local-first</span>
-              </div>
-            </div>
-
-            <div class="install-stack">
-              <article class="install-card reveal">
-                <div class="install-card-head">
-                  <div><span class="install-step">01</span><h3><span data-lang="en">Terminal wrapper</span><span data-lang="zh">终端 wrapper</span></h3></div>
-                  <a class="mini-link" href="https://github.com/jdchoo1/agent-wrapper/releases">Releases ↗</a>
-                </div>
-                <pre class="code-block"><code>git clone https://github.com/jdchoo1/agent-wrapper.git
+          <div class="quick-steps">
+            <article class="quick-step">
+              <header><span class="quick-num">01</span><h3><span data-lang="en">Wrapper</span><span data-lang="zh">终端 wrapper</span></h3><a href="https://github.com/jdchoo1/agent-wrapper/releases">Releases ↗</a></header>
+              <pre class="code-block"><code>git clone https://github.com/jdchoo1/agent-wrapper.git
 cd agent-wrapper
 cargo install --path wrapper
 
 <span class="comment"># start your agent through aw</span>
 aw claude</code></pre>
-              </article>
-
-              <article class="install-card reveal">
-                <div class="install-card-head">
-                  <div><span class="install-step">02</span><h3><span data-lang="en">Desktop app</span><span data-lang="zh">桌面 App</span></h3></div>
-                  <a class="mini-link" href="https://github.com/jdchoo1/agent-wrapper/releases"><span data-lang="en">Download</span><span data-lang="zh">下载</span> ↗</a>
-                </div>
-                <pre class="code-block"><code>cd agent-wrapper
+            </article>
+            <article class="quick-step">
+              <header><span class="quick-num">02</span><h3><span data-lang="en">Desktop app</span><span data-lang="zh">桌面 App</span></h3><a href="https://github.com/jdchoo1/agent-wrapper/releases"><span data-lang="en">Download</span><span data-lang="zh">下载</span> ↗</a></header>
+              <pre class="code-block"><code>cd agent-wrapper
 ./scripts/build-app.sh
 
 <span class="comment"># app bundle</span>
 app/src-tauri/target/release/bundle</code></pre>
-              </article>
-
-              <article class="install-card reveal">
-                <div class="install-card-head">
-                  <div><span class="install-step">03</span><h3><span data-lang="en">Model config</span><span data-lang="zh">模型配置</span></h3></div>
-                  <a class="mini-link" href="https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/USAGE.md"><span data-lang="en">Docs</span><span data-lang="zh">文档</span> ↗</a>
-                </div>
-                <pre class="code-block"><code>[model]
+            </article>
+            <article class="quick-step">
+              <header><span class="quick-num">03</span><h3><span data-lang="en">Model config</span><span data-lang="zh">模型配置</span></h3><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/USAGE.md"><span data-lang="en">Docs</span><span data-lang="zh">文档</span> ↗</a></header>
+              <pre class="code-block"><code>[model]
 provider = "ollama"
 endpoint = "http://localhost:11434"
 model = "qwen3.5:9b"
@@ -524,124 +435,158 @@ model = "qwen3.5:9b"
 [general]
 candidate_count = 3
 include_agent_context = true</code></pre>
-              </article>
-            </div>
+            </article>
           </div>
         </div>
       </section>
 
-      <section class="section section-faq" id="faq">
-        <div class="shell">
-          <div class="section-head reveal">
-            <p class="eyebrow"><span data-lang="en">FAQ</span><span data-lang="zh">常见问题</span></p>
-            <h2><span data-lang="en">Before you install.</span><span data-lang="zh">安装前，你可能想问。</span></h2>
+      <section class="contribute" id="contribute">
+        <div class="shell contribute-grid">
+          <div class="contribute-copy">
+            <p class="marker"><span data-lang="en">CONTRIBUTION QUEUE</span><span data-lang="zh">贡献队列</span></p>
+            <h2><span data-lang="en">Pick one small thing. Finish it in an afternoon.</span><span data-lang="zh">挑一件小事，一个下午完成。</span></h2>
+            <p><span data-lang="en">Templates, provider recipes, docs, translations, tests and real-agent reports all move the project forward.</span><span data-lang="zh">模板、Provider 配置、文档、翻译、测试和真实 Agent 报告都能推动项目。</span></p>
+            <ul class="task-chips">
+              <li><span data-lang="en">Industry template</span><span data-lang="zh">行业模板</span></li>
+              <li><span data-lang="en">Ollama / LM Studio</span><span data-lang="zh">Ollama / LM Studio</span></li>
+              <li><span data-lang="en">Shortcut fix</span><span data-lang="zh">快捷键修复</span></li>
+              <li><span data-lang="en">Demo</span><span data-lang="zh">演示</span></li>
+              <li><span data-lang="en">Translation</span><span data-lang="zh">翻译</span></li>
+              <li><span data-lang="en">Tests</span><span data-lang="zh">测试</span></li>
+            </ul>
+            <div class="contribute-actions">
+              <a class="btn btn-solid" href="https://github.com/jdchoo1/agent-wrapper/blob/dev/CONTRIBUTING.md"><span data-lang="en">Contributing guide</span><span data-lang="zh">贡献指南</span> →</a>
+              <a class="btn btn-line" href="https://github.com/jdchoo1/agent-wrapper/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22"><span data-lang="en">Good first issues</span><span data-lang="zh">入门任务</span> ↗</a>
+            </div>
           </div>
-          <div class="faq-grid">
-            <article class="faq-card reveal">
-              <h3><span data-lang="en">Does it send prompts automatically?</span><span data-lang="zh">会自动发送 Prompt 吗？</span></h3>
+
+          <div class="task-board">
+            <article class="task-card">
+              <div class="task-head"><span class="task-id">#19</span><span class="task-state"><span data-lang="en">open</span><span data-lang="zh">开放</span></span></div>
+              <h3><span data-lang="en">Add an industry prompt template</span><span data-lang="zh">补充一个行业 Prompt 模板</span></h3>
+              <p><span data-lang="en">Pick a domain, add a LangGPT-style template and one worked example.</span><span data-lang="zh">选择一个行业，补一份 LangGPT 风格模板与一个示例。</span></p>
+              <div class="task-labels"><span>good first issue</span><span>enhancement</span></div>
+              <a class="task-link" href="https://github.com/jdchoo1/agent-wrapper/issues/19"><span data-lang="en">Claim this task</span><span data-lang="zh">领取任务</span> →</a>
+            </article>
+            <article class="task-card">
+              <div class="task-head"><span class="task-id">02</span><span class="task-state"><span data-lang="en">open</span><span data-lang="zh">开放</span></span></div>
+              <h3><span data-lang="en">Document a local provider recipe</span><span data-lang="zh">写一份本地 Provider 配置</span></h3>
+              <p><span data-lang="en">Show a known-good Ollama or LM Studio setup, including the model tag.</span><span data-lang="zh">给出可用的 Ollama 或 LM Studio 配置，包括模型 tag。</span></p>
+              <div class="task-labels"><span>docs</span><span>provider</span></div>
+              <a class="task-link" href="https://github.com/jdchoo1/agent-wrapper/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22"><span data-lang="en">Browse tasks</span><span data-lang="zh">浏览任务</span> →</a>
+            </article>
+            <article class="task-card">
+              <div class="task-head"><span class="task-id">03</span><span class="task-state"><span data-lang="en">open</span><span data-lang="zh">开放</span></span></div>
+              <h3><span data-lang="en">Reproduce a shortcut edge case</span><span data-lang="zh">复现一个快捷键边界问题</span></h3>
+              <p><span data-lang="en">Test a global-hotkey conflict and add a small regression case.</span><span data-lang="zh">测试全局热键冲突，并补一个小型回归用例。</span></p>
+              <div class="task-labels"><span>bug</span><span>help wanted</span></div>
+              <a class="task-link" href="https://github.com/jdchoo1/agent-wrapper/issues"><span data-lang="en">Open issues</span><span data-lang="zh">查看 issue</span> →</a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="faq" id="faq">
+        <div class="shell faq-grid">
+          <header class="faq-intro">
+            <p class="marker"><span data-lang="en">FAQ / BEFORE INSTALL</span><span data-lang="zh">FAQ / 安装前</span></p>
+            <h2><span data-lang="en">The short answers.</span><span data-lang="zh">几个简短回答。</span></h2>
+            <p><span data-lang="en">Everything below is about the default local workflow. Nothing is sent without your final Enter.</span><span data-lang="zh">以下都针对默认的本地工作流。没有你的最后一次 Enter，什么都不会发送。</span></p>
+          </header>
+          <div class="faq-list">
+            <details>
+              <summary><span data-lang="en">Does it send prompts automatically?</span><span data-lang="zh">会自动发送 Prompt 吗？</span><span class="faq-plus" aria-hidden="true">+</span></summary>
               <p><span data-lang="en">No. It fills the terminal input or clipboard and returns control. You press Enter yourself.</span><span data-lang="zh">不会。它只回填终端输入框或剪贴板，然后把控制权交还给你。Enter 由你按。</span></p>
-            </article>
-            <article class="faq-card reveal">
-              <h3><span data-lang="en">Do I need the aw wrapper?</span><span data-lang="zh">必须使用 aw 吗？</span></h3>
+            </details>
+            <details>
+              <summary><span data-lang="en">Do I need the aw wrapper?</span><span data-lang="zh">必须使用 aw 吗？</span><span class="faq-plus" aria-hidden="true">+</span></summary>
               <p><span data-lang="en">No. Clipboard mode works with any app. <code>aw</code> is only needed to read and fill the terminal input.</span><span data-lang="zh">不必须。剪贴板模式适用于任何应用；只有读取并回填终端输入时才需要 <code>aw</code>。</span></p>
-            </article>
-            <article class="faq-card reveal">
-              <h3><span data-lang="en">Can I keep everything local?</span><span data-lang="zh">可以完全本地运行吗？</span></h3>
+            </details>
+            <details>
+              <summary><span data-lang="en">Can I keep everything local?</span><span data-lang="zh">可以完全本地运行吗？</span><span class="faq-plus" aria-hidden="true">+</span></summary>
               <p><span data-lang="en">Yes. Use Ollama on localhost. External OpenAI-compatible providers are optional.</span><span data-lang="zh">可以。使用 localhost 上的 Ollama；外部 OpenAI-compatible Provider 是可选项。</span></p>
-            </article>
-            <article class="faq-card reveal">
-              <h3><span data-lang="en">What context is sent to the model?</span><span data-lang="zh">会发送哪些上下文？</span></h3>
+            </details>
+            <details>
+              <summary><span data-lang="en">What context is sent to the model?</span><span data-lang="zh">会发送哪些上下文？</span><span class="faq-plus" aria-hidden="true">+</span></summary>
               <p><span data-lang="en">Only the draft and, when enabled, recent conversation plus git state. The app shows the exact context; disable it in Settings.</span><span data-lang="zh">只发送草稿；开启时附带最近对话与 git 状态。App 会展示实际发送的上下文，可在设置中关闭。</span></p>
-            </article>
-            <article class="faq-card reveal">
-              <h3><span data-lang="en">Which agents are supported?</span><span data-lang="zh">支持哪些 Agent？</span></h3>
+            </details>
+            <details>
+              <summary><span data-lang="en">Which agents are supported?</span><span data-lang="zh">支持哪些 Agent？</span><span class="faq-plus" aria-hidden="true">+</span></summary>
               <p><span data-lang="en">Claude Code, OpenCode, pi, Hermes, and any GUI or CLI app through the clipboard flow.</span><span data-lang="zh">Claude Code、OpenCode、pi、Hermes，以及通过剪贴板流程使用的任意 GUI/CLI 应用。</span></p>
-            </article>
-            <article class="faq-card reveal">
-              <h3><span data-lang="en">Does it work on Windows and Linux?</span><span data-lang="zh">支持 Windows 和 Linux 吗？</span></h3>
+            </details>
+            <details>
+              <summary><span data-lang="en">Does it work on Windows and Linux?</span><span data-lang="zh">支持 Windows 和 Linux 吗？</span><span class="faq-plus" aria-hidden="true">+</span></summary>
               <p><span data-lang="en">Yes. macOS builds are unsigned; build from source or use Open Anyway on first launch.</span><span data-lang="zh">支持。macOS 构建未签名；可从源码构建，或首次启动时选择“仍要打开”。</span></p>
-            </article>
+            </details>
           </div>
         </div>
       </section>
 
-      <section class="section section-cta">
-        <div class="shell">
-          <div class="cta-band reveal">
-            <div class="cta-copy">
-              <p class="eyebrow" style="color: var(--ink-soft)"><span data-lang="en">Pre-send, not post-hoc</span><span data-lang="zh">发送前增强，不是发送后补救</span></p>
-              <h2><span data-lang="en">Refine the prompt before you press Enter.</span><span data-lang="zh">按下 Enter 前，先 review 你的 Prompt。</span></h2>
-              <p><span data-lang="en">A better starting point for the agent you already use. Local-first, reviewable, and under your control.</span><span data-lang="zh">给你已经在用的 Agent 一个更好的起点。本地优先、可 review、控制权在你手里。</span></p>
-              <div class="cta-actions">
-                <a class="btn btn-dark" href="#install"><span data-lang="en">Install</span><span data-lang="zh">安装</span> →</a>
-                <a class="btn btn-ghost" href="cases.html"><span data-lang="en">Read the cases</span><span data-lang="zh">阅读案例</span></a>
-              </div>
+      <section class="final">
+        <div class="shell final-inner">
+          <div class="final-copy">
+            <p class="marker"><span data-lang="en">PRE-SEND / NOT POST-HOC</span><span data-lang="zh">发送前增强，不是发送后补救</span></p>
+            <h2><span data-lang="en">Press Enter only when the prompt is ready.</span><span data-lang="zh">只有 Prompt 准备好了，再按 Enter。</span></h2>
+            <p><span data-lang="en">A better starting point for the agent you already use. Local-first, reviewable, and under your control.</span><span data-lang="zh">给你已经在用的 Agent 一个更好的起点。本地优先、可 review、控制权在你手里。</span></p>
+            <div class="final-actions">
+              <a class="btn btn-amber" href="#install"><span data-lang="en">Install</span><span data-lang="zh">安装</span> →</a>
+              <a class="btn btn-outline" href="https://github.com/jdchoo1/agent-wrapper"><span data-lang="en">View on GitHub</span><span data-lang="zh">在 GitHub 查看</span> ↗</a>
             </div>
-            <div class="cta-owl" aria-hidden="true">
-              <img src="assets/logo.png" width="132" height="132" alt="" />
-              <span class="cta-sticker"><span data-lang="en">No auto-send</span><span data-lang="zh">不自动发送</span></span>
-              <span class="cta-star">✦</span>
-            </div>
+            <div class="final-command"><span>$</span> aw claude <span class="final-sep">·</span> <span class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>P</kbd></span></div>
           </div>
+          <div class="final-eye" aria-hidden="true"><span></span><i></i></div>
         </div>
       </section>
     </main>
 
     <footer class="footer">
-      <div class="shell">
-        <div class="footer-grid">
-          <div class="footer-brand">
-            <a class="brand" href="index.html">
-              <img src="assets/logo.png" width="38" height="38" alt="" />
-              <span>agent-wrapper</span>
-            </a>
-            <p><span data-lang="en">A local-first pre-send prompt enhancer for terminal AI agents. Apache-2.0 licensed, no telemetry.</span><span data-lang="zh">本地优先的终端 Agent 预发送提示词增强器。Apache-2.0 许可，无遥测。</span></p>
-            <div class="footer-badges">
-              <span class="pill">Apache-2.0</span>
-              <span class="pill">v0.1.0</span>
-              <span class="pill">Rust + Tauri</span>
-            </div>
-          </div>
-          <div>
-            <h4><span data-lang="en">Product</span><span data-lang="zh">产品</span></h4>
-            <ul>
-              <li><a href="#how"><span data-lang="en">How it works</span><span data-lang="zh">工作方式</span></a></li>
-              <li><a href="cases.html"><span data-lang="en">Cases</span><span data-lang="zh">案例</span></a></li>
-              <li><a href="guides.html"><span data-lang="en">Guides</span><span data-lang="zh">专题</span></a></li>
-              <li><a href="#install"><span data-lang="en">Install</span><span data-lang="zh">安装</span></a></li>
-            </ul>
-          </div>
-          <div>
-            <h4><span data-lang="en">Community</span><span data-lang="zh">社区</span></h4>
-            <ul>
-              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/CONTRIBUTING.md"><span data-lang="en">Contributing</span><span data-lang="zh">贡献指南</span></a></li>
-              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/CONTRIBUTORS.md"><span data-lang="en">Contributors</span><span data-lang="zh">贡献者</span></a></li>
-              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/SUPPORT.md"><span data-lang="en">Support</span><span data-lang="zh">支持</span></a></li>
-              <li><a href="https://github.com/jdchoo1/agent-wrapper/issues"><span data-lang="en">Issues</span><span data-lang="zh">问题反馈</span></a></li>
-            </ul>
-          </div>
-          <div>
-            <h4><span data-lang="en">Docs</span><span data-lang="zh">文档</span></h4>
-            <ul>
-              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/USAGE.md"><span data-lang="en">Usage</span><span data-lang="zh">使用指南</span></a></li>
-              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/ARCHITECTURE.md"><span data-lang="en">Architecture</span><span data-lang="zh">架构</span></a></li>
-              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/TROUBLESHOOTING.md"><span data-lang="en">Troubleshooting</span><span data-lang="zh">故障排查</span></a></li>
-              <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/CHANGELOG.md"><span data-lang="en">Changelog</span><span data-lang="zh">更新日志</span></a></li>
-            </ul>
-          </div>
+      <div class="shell footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html">
+            <img src="assets/logo.png" width="36" height="36" alt="" />
+            <span class="brand-text"><b>agent-wrapper</b></span>
+          </a>
+          <p><span data-lang="en">A local-first pre-send prompt enhancer for terminal AI agents. Apache-2.0 licensed, no telemetry.</span><span data-lang="zh">本地优先的终端 Agent 预发送提示词增强器。Apache-2.0 许可，无遥测。</span></p>
+          <div class="footer-badges"><span class="pill">Apache-2.0</span><span class="pill">v0.1.0</span><span class="pill">Rust + Tauri</span></div>
         </div>
-        <div class="footer-watermark" aria-hidden="true">agent-wrapper</div>
-        <div class="footer-bottom">
-          <span>© <span data-year>2026</span> agent-wrapper · Apache-2.0</span>
-          <span class="links">
-            <a href="https://github.com/jdchoo1/agent-wrapper">GitHub</a>
-            <a href="https://github.com/langgptai/LangGPT"><span data-lang="en">LangGPT credit</span><span data-lang="zh">LangGPT 致谢</span></a>
-            <a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/THIRD_PARTY_NOTICES.md"><span data-lang="en">Third-party notices</span><span data-lang="zh">第三方声明</span></a>
-          </span>
+        <div>
+          <h4><span data-lang="en">Product</span><span data-lang="zh">产品</span></h4>
+          <ul>
+            <li><a href="#how"><span data-lang="en">How it works</span><span data-lang="zh">工作方式</span></a></li>
+            <li><a href="cases.html"><span data-lang="en">Cases</span><span data-lang="zh">案例</span></a></li>
+            <li><a href="guides.html"><span data-lang="en">Guides</span><span data-lang="zh">专题</span></a></li>
+            <li><a href="#install"><span data-lang="en">Install</span><span data-lang="zh">安装</span></a></li>
+          </ul>
         </div>
+        <div>
+          <h4><span data-lang="en">Community</span><span data-lang="zh">社区</span></h4>
+          <ul>
+            <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/CONTRIBUTING.md"><span data-lang="en">Contributing</span><span data-lang="zh">贡献指南</span></a></li>
+            <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/CONTRIBUTORS.md"><span data-lang="en">Contributors</span><span data-lang="zh">贡献者</span></a></li>
+            <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/SUPPORT.md"><span data-lang="en">Support</span><span data-lang="zh">支持</span></a></li>
+            <li><a href="https://github.com/jdchoo1/agent-wrapper/issues"><span data-lang="en">Issues</span><span data-lang="zh">问题反馈</span></a></li>
+          </ul>
+        </div>
+        <div>
+          <h4><span data-lang="en">Docs</span><span data-lang="zh">文档</span></h4>
+          <ul>
+            <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/USAGE.md"><span data-lang="en">Usage</span><span data-lang="zh">使用指南</span></a></li>
+            <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/ARCHITECTURE.md"><span data-lang="en">Architecture</span><span data-lang="zh">架构</span></a></li>
+            <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/docs/TROUBLESHOOTING.md"><span data-lang="en">Troubleshooting</span><span data-lang="zh">故障排查</span></a></li>
+            <li><a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/CHANGELOG.md"><span data-lang="en">Changelog</span><span data-lang="zh">更新日志</span></a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="shell footer-bottom">
+        <span>© <span data-year>2026</span> agent-wrapper · Apache-2.0</span>
+        <span class="footer-links">
+          <a href="https://github.com/jdchoo1/agent-wrapper">GitHub</a>
+          <a href="https://github.com/langgptai/LangGPT"><span data-lang="en">LangGPT credit</span><span data-lang="zh">LangGPT 致谢</span></a>
+          <a href="https://github.com/jdchoo1/agent-wrapper/blob/dev/THIRD_PARTY_NOTICES.md"><span data-lang="en">Third-party notices</span><span data-lang="zh">第三方声明</span></a>
+        </span>
       </div>
     </footer>
 
-    <script src="site.js?v=20261213" defer></script>
+    <script src="site.js?v=20261214workbench" defer></script>
   </body>
 </html>
