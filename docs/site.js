@@ -91,7 +91,7 @@
     });
     document.addEventListener("click", (event) => {
       if (!links.classList.contains("open")) return;
-      if (!event.target.closest(".nav")) setOpen(false);
+      if (!event.target.closest(".nav, .topbar")) setOpen(false);
     });
   }
 
