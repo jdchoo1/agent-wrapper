@@ -45,3 +45,6 @@ coverage/
 *.bak
 *.orig
 *.rej
+
+# Packaged plugin archives
+*.zip
