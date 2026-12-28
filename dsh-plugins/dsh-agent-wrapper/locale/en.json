@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Prompt enhancer",
+    "description": "Refine a rough draft in the composer before sending: click the sparkle button in the composer tool row to generate 1–9 structured prompt candidates (development, image generation, or general), review them, and insert one into the draft without sending. Uses Ollama or any OpenAI-compatible endpoint configured in the plugin settings; optionally attaches this session’s recent conversation and git state, which are sent to the configured model only when you trigger enhancement. Also registers the enhance_prompt tool for the agent. API keys stay in the profile configuration and are never included in context."
+  }
+}
